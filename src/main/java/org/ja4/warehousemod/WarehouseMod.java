@@ -9,6 +9,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -30,6 +32,7 @@ public final class WarehouseMod {
     private static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
         DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     private static final Map<String, DeferredItem<? extends Item>> CATALOG = new LinkedHashMap<>();
 
@@ -44,6 +47,9 @@ public final class WarehouseMod {
     static final DeferredBlock<MachineBlock> DOCK = machine("charging_dock", MachineBlock.Kind.DOCK);
     static final DeferredBlock<MachineBlock> ELEVATOR = machine("elevator_controller", MachineBlock.Kind.ELEVATOR);
     static final DeferredBlock<MachineBlock> STATION = machine("call_station", MachineBlock.Kind.STATION);
+    static final DeferredBlock<Block> WINCH = BLOCKS.registerBlock("elevator_winch", Block::new, WarehouseMod::steel);
+    static final DeferredBlock<ElevatorBlocks.Part> SHAFT_WALL = BLOCKS.registerBlock("shaft_enclosure",
+        p -> new ElevatorBlocks.Part(p, false), p -> steel(p).strength(-1, 1200).noLootTable());
     static final DeferredBlock<ElevatorBlocks.Part> PLATFORM = BLOCKS.registerBlock("freight_platform",
         p -> new ElevatorBlocks.Part(p, false), p -> steel(p).strength(-1, 1200).noLootTable());
     static final DeferredBlock<ElevatorBlocks.Part> GATE = BLOCKS.registerBlock("landing_gate",
@@ -57,7 +63,10 @@ public final class WarehouseMod {
         BLOCK_ENTITIES.register("machine", () -> new BlockEntityType<>(MachineBlock.Machine::new,
             GENERATOR.get(), DOCK.get(), ELEVATOR.get(), STATION.get()));
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ElevatorBlocks.Link>> ELEVATOR_PART =
-        BLOCK_ENTITIES.register("elevator_part", () -> new BlockEntityType<>(ElevatorBlocks.Link::new, PLATFORM.get(), GATE.get()));
+        BLOCK_ENTITIES.register("elevator_part", () -> new BlockEntityType<>(ElevatorBlocks.Link::new, PLATFORM.get(), GATE.get(), SHAFT_WALL.get()));
+
+    static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MACHINE_MENU = MENUS.register("machine",
+        () -> new MenuType<>(MachineMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     static final DeferredItem<Item> SHEET = item("steel_sheet");
     static final DeferredItem<Item> BOLT = item("bolt");
@@ -83,7 +92,7 @@ public final class WarehouseMod {
         }
         catalog("warehouse_guide", ITEMS.registerItem("warehouse_guide", GuideItem::new, p -> p.stacksTo(1)));
         catalog("rack", ITEMS.registerItem("rack", CargoBlock.RackItem::new));
-        for (var block : java.util.List.of(BEAM, GENERATOR, DOCK, ELEVATOR, STATION)) {
+        for (var block : java.util.List.of(BEAM, GENERATOR, DOCK, ELEVATOR, STATION, WINCH)) {
             catalog(block.getId().getPath(), ITEMS.registerSimpleBlockItem(block));
         }
         TABS.register("warehouse", () -> CreativeModeTab.builder()
@@ -103,6 +112,7 @@ public final class WarehouseMod {
         ENTITIES.register(bus);
         BLOCK_ENTITIES.register(bus);
         TABS.register(bus);
+        MENUS.register(bus);
         bus.addListener(WarehouseMod::capabilities);
         bus.addListener(Equipment.Controls::register);
     }

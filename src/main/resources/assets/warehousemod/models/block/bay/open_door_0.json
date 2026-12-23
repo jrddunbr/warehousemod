@@ -1,0 +1,40 @@
+{
+  "textures": {
+    "particle": "warehousemod:block/door_motor",
+    "surface": "warehousemod:block/door_motor"
+  },
+  "elements": [
+    {
+      "from": [
+        -8,
+        13,
+        6
+      ],
+      "to": [
+        16,
+        24,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#surface"
+        },
+        "down": {
+          "texture": "#surface"
+        },
+        "north": {
+          "texture": "#surface"
+        },
+        "east": {
+          "texture": "#surface"
+        },
+        "south": {
+          "texture": "#surface"
+        },
+        "west": {
+          "texture": "#surface"
+        }
+      }
+    }
+  ]
+}

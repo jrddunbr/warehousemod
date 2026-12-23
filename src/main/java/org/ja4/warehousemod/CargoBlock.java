@@ -1,5 +1,7 @@
 package org.ja4.warehousemod;
 
+import java.util.List;
+import java.util.ArrayList;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +42,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.ValueInput;
@@ -53,6 +56,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class CargoBlock extends Block implements EntityBlock {
     static final EnumProperty<Load> LOAD = EnumProperty.create("load", Load.class);
     static final IntegerProperty SECTION = IntegerProperty.create("section", 0, 4);
+    static final EnumProperty<Column> COLUMN = EnumProperty.create("column", Column.class);
+    enum Column implements StringRepresentable {
+        LEGACY, LEFT, CENTER, RIGHT;
+        @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
     static final TagKey<Item> BULK = TagKey.create(Registries.ITEM, WarehouseMod.id("bulk_materials"));
     private static final VoxelShape SLATS = box(0, 0, 0, 16, 2, 16);
     private static final VoxelShape POSTS = Shapes.or(box(0, 0, 0, 2, 16, 2), box(14, 0, 0, 16, 16, 2),
@@ -79,12 +87,13 @@ final class CargoBlock extends Block implements EntityBlock {
     CargoBlock(Properties properties, boolean rack) {
         super(properties.noLootTable().pushReaction(PushReaction.IMMOVEABLE));
         this.rack = rack;
-        registerDefaultState(defaultBlockState().setValue(SECTION, 0).setValue(LOAD, rack ? Load.NONE : Load.EMPTY));
+        registerDefaultState(defaultBlockState().setValue(SECTION, 0).setValue(LOAD, rack ? Load.NONE : Load.EMPTY)
+            .setValue(COLUMN, Column.LEGACY).setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(SECTION, LOAD);
+        builder.add(SECTION, LOAD, COLUMN, BlockStateProperties.HORIZONTAL_FACING);
     }
 
     @Override
@@ -99,13 +108,27 @@ final class CargoBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Load load = state.getValue(LOAD);
-        VoxelShape shape = switch (load) {
-            case CRATE -> Shapes.or(SLATS, box(2, 2, 2, 14, 13, 14));
-            case BUNDLE -> Shapes.or(SLATS, box(1, 2, 2, 15, 10, 14));
-            default -> SLATS;
+        Column column = state.getValue(COLUMN);
+        boolean wide = rack && column != Column.LEGACY;
+        VoxelShape pallet = load == Load.NONE ? Shapes.empty() : (wide ? box(0, 1, 0, 16, 3, 16) : SLATS);
+        VoxelShape cargo = switch (load) {
+            case CRATE -> Shapes.or(pallet, box(2, wide ? 3 : 2, 2, 14, 12, 14));
+            case BUNDLE -> Shapes.or(pallet, box(1, wide ? 3 : 2, 2, 15, 10, 14));
+            default -> pallet;
         };
-        if (!rack) return shape;
-        return state.getValue(SECTION) % 2 == 0 ? Shapes.or(POSTS, shape) : POSTS;
+        if (!rack) return cargo;
+        if (!wide) return state.getValue(SECTION) % 2 == 0 ? Shapes.or(POSTS, SLATS, cargo) : POSTS;
+        VoxelShape shelf = Shapes.or(box(0, 0, 0, 16, 1, 16), cargo);
+        if (column == Column.CENTER) return shelf;
+        Direction outside = state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
+        if (column == Column.LEFT) outside = outside.getOpposite();
+        VoxelShape uprights = switch (outside) {
+            case WEST -> Shapes.or(box(0, 0, 0, 1, 16, 2), box(0, 0, 14, 1, 16, 16));
+            case EAST -> Shapes.or(box(15, 0, 0, 16, 16, 2), box(15, 0, 14, 16, 16, 16));
+            case NORTH -> Shapes.or(box(0, 0, 0, 2, 16, 1), box(14, 0, 0, 16, 16, 1));
+            default -> Shapes.or(box(0, 0, 15, 2, 16, 16), box(14, 0, 15, 16, 16, 16));
+        };
+        return Shapes.or(shelf, uprights);
     }
 
     @Override
@@ -166,7 +189,7 @@ final class CargoBlock extends Block implements EntityBlock {
 
     static Storage storage(ServerLevel level, BlockPos pos) {
         if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof Storage part)) return null;
-        if (part.section() % 2 == 0) return part;
+        if (part.shelf()) return part;
         return level.getBlockEntity(pos.below()) instanceof Storage shelf && part.sameRack(shelf) ? shelf : null;
     }
 
@@ -203,12 +226,14 @@ final class CargoBlock extends Block implements EntityBlock {
             if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
             Player player = context.getPlayer();
             if (player == null) return InteractionResult.FAIL;
-            BlockPos root = context.getClickedPos().relative(context.getClickedFace());
-            if (!level.getBlockState(root.below()).isFaceSturdy(level, root.below(), Direction.UP)) return InteractionResult.FAIL;
-            for (int section = 0; section < 5; section++) {
-                BlockPos pos = root.above(section);
+            Direction facing = context.getHorizontalDirection().getOpposite();
+            Direction across = facing.getClockWise();
+            BlockPos center = context.getClickedPos().relative(context.getClickedFace());
+            BlockPos root = center.relative(across.getOpposite());
+            for (BlockPos pos : rackCells(root, across, false)) {
                 if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || !level.getBlockState(pos).canBeReplaced()
+                    || pos.getY() == root.getY() && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
                     || !player.mayUseItemAt(pos, Direction.UP, context.getItemInHand()) || !player.mayInteract(level, pos)
                     || !level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(pos), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty()) {
                     WarehouseMod.overlay(player, Component.translatable("message.warehousemod.rack_clearance"));
@@ -216,17 +241,30 @@ final class CargoBlock extends Block implements EntityBlock {
                 }
             }
             UUID rack = UUID.randomUUID();
-            for (int section = 0; section < 5; section++) {
-                BlockPos pos = root.above(section);
-                level.setBlock(pos, WarehouseMod.RACK.get().defaultBlockState().setValue(SECTION, section), UPDATE_ALL);
-                if (level.getBlockEntity(pos) instanceof Storage storage) {
-                    storage.rackId = rack;
-                    storage.setChanged();
+            List<Column> columns = List.of(Column.LEFT, Column.CENTER, Column.RIGHT);
+            for (int column = 0; column < 3; column++) {
+                for (int section = 0; section < 3; section++) {
+                    BlockPos pos = root.relative(across, column).above(section);
+                    BlockState block = WarehouseMod.RACK.get().defaultBlockState().setValue(SECTION, section)
+                        .setValue(COLUMN, columns.get(column)).setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
+                    level.setBlock(pos, block, UPDATE_ALL);
+                    if (level.getBlockEntity(pos) instanceof Storage storage) {
+                        storage.rackId = rack;
+                        storage.setChanged();
+                    }
                 }
             }
             context.getItemInHand().consume(1, player);
             return InteractionResult.SUCCESS;
         }
+    }
+
+    private static List<BlockPos> rackCells(BlockPos root, Direction across, boolean legacy) {
+        List<BlockPos> cells = new ArrayList<>(legacy ? 5 : 9);
+        for (int column = 0; column < (legacy ? 1 : 3); column++) {
+            for (int row = 0; row < (legacy ? 5 : 3); row++) cells.add(root.relative(across, column).above(row));
+        }
+        return cells;
     }
 
     static final class Storage extends BlockEntity {
@@ -237,6 +275,12 @@ final class CargoBlock extends Block implements EntityBlock {
 
         Storage(BlockPos pos, BlockState state) { super(WarehouseMod.CARGO_ENTITY.get(), pos, state); }
         int section() { return getBlockState().getValue(SECTION); }
+        boolean legacy() { return getBlockState().getValue(COLUMN) == Column.LEGACY; }
+        boolean shelf() { return !legacy() || section() % 2 == 0; }
+        Direction across() { return getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise(); }
+        BlockPos root() {
+            return worldPosition.below(section()).relative(across().getOpposite(), Math.max(0, getBlockState().getValue(COLUMN).ordinal() - 1));
+        }
         boolean available() { return viewer == null && pallet.isEmpty() && !removing && !isRemoved(); }
         boolean rack() { return getBlockState().is(WarehouseMod.RACK.get()); }
         boolean sameRack(Storage part) { return rackId != null && rackId.equals(part.rackId); }
@@ -273,11 +317,20 @@ final class CargoBlock extends Block implements EntityBlock {
                 level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
                 return;
             }
-            BlockPos root = worldPosition.below(section());
+            BlockPos root = root();
+            if (!level.isLoaded(root)) return;
             if (!(level.getBlockEntity(root) instanceof Storage base) || !sameRack(base)) {
                 removing = true;
                 dropPallet(level);
                 level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+            } else if (root.equals(worldPosition)) {
+                for (BlockPos cell : rackCells(root, across(), legacy())) {
+                    if (level.isLoaded(cell) && (!(level.getBlockEntity(cell) instanceof Storage member) || !sameRack(member))) {
+                        dismantle(level, worldPosition, false);
+                        level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+                        break;
+                    }
+                }
             }
         }
 
@@ -299,16 +352,20 @@ final class CargoBlock extends Block implements EntityBlock {
                 return;
             }
             if (rackId == null) return;
-            BlockPos root = pos.below(state.getValue(SECTION));
-            for (int section = 0; section < 5; section++) {
-                BlockPos partPos = root.above(section);
+            dismantle(server, pos, true);
+        }
+
+        private void dismantle(ServerLevel server, BlockPos pos, boolean dropKit) {
+            // Remove the loaded root even when the bay crosses a chunk boundary.
+            for (BlockPos partPos : rackCells(root(), across(), legacy())) {
+                if (!server.isLoaded(partPos)) continue;
                 if (!(server.getBlockEntity(partPos) instanceof Storage part) || !sameRack(part)) continue;
                 part.removing = true;
                 part.dropPallet(server);
                 if (!partPos.equals(pos)) server.setBlock(partPos, Blocks.AIR.defaultBlockState(),
                     UPDATE_ALL | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
             }
-            if (server.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS)) {
+            if (dropKit && server.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS)) {
                 popResource(server, pos, new ItemStack(WarehouseMod.catalogItem("rack")));
             }
         }

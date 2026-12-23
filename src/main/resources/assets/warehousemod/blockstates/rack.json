@@ -1,13 +1,17 @@
 {
   "multipart": [
     {
+      "when": {
+        "column": "legacy"
+      },
       "apply": {
         "model": "warehousemod:block/rack_posts"
       }
     },
     {
       "when": {
-        "section": "0|2|4"
+        "section": "0|2|4",
+        "column": "legacy"
       },
       "apply": {
         "model": "warehousemod:block/rack_shelf"
@@ -15,7 +19,43 @@
     },
     {
       "when": {
-        "load": "empty|crate|bundle"
+        "column": "left|center|right"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_shelf"
+      }
+    },
+    {
+      "when": {
+        "load": "empty|crate|bundle",
+        "column": "left|center|right"
+      },
+      "apply": {
+        "model": "warehousemod:block/shelf_pallet"
+      }
+    },
+    {
+      "when": {
+        "load": "crate",
+        "column": "left|center|right"
+      },
+      "apply": {
+        "model": "warehousemod:block/shelf_crate"
+      }
+    },
+    {
+      "when": {
+        "load": "bundle",
+        "column": "left|center|right"
+      },
+      "apply": {
+        "model": "warehousemod:block/shelf_bundle"
+      }
+    },
+    {
+      "when": {
+        "load": "empty|crate|bundle",
+        "column": "legacy"
       },
       "apply": {
         "model": "warehousemod:block/pallet"
@@ -23,7 +63,8 @@
     },
     {
       "when": {
-        "load": "crate"
+        "load": "crate",
+        "column": "legacy"
       },
       "apply": {
         "model": "warehousemod:block/loaded_crate"
@@ -31,10 +72,89 @@
     },
     {
       "when": {
-        "load": "bundle"
+        "load": "bundle",
+        "column": "legacy"
       },
       "apply": {
         "model": "warehousemod:block/loaded_bundle"
+      }
+    },
+    {
+      "when": {
+        "column": "left",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_left"
+      }
+    },
+    {
+      "when": {
+        "column": "left",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "column": "left",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "column": "left",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "column": "right",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_right"
+      }
+    },
+    {
+      "when": {
+        "column": "right",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "column": "right",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "column": "right",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "warehousemod:block/wide_rack_right",
+        "y": 270
       }
     }
   ]

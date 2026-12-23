@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:elevator_winch",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:motor",
+    "minecraft:iron_chain",
+    "warehousemod:steel_sheet",
+    "warehousemod:steel_sheet"
+  ]
+}

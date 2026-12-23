@@ -1,19 +1,19 @@
 {
   "textures": {
-    "particle": "warehousemod:block/door_motor",
-    "surface": "warehousemod:block/door_motor"
+    "particle": "warehousemod:block/door",
+    "surface": "warehousemod:block/door"
   },
   "elements": [
     {
       "from": [
         0,
-        13,
-        6
+        -8,
+        7
       ],
       "to": [
+        24,
         16,
-        16,
-        10
+        9
       ],
       "faces": {
         "up": {

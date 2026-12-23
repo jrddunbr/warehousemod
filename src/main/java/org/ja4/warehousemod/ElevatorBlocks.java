@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -67,7 +68,7 @@ final class ElevatorBlocks {
         int stop = station.getBlockPos().getY() - 1;
         if (shaft.height == stop && !shaft.moving()) {
             // A station beside the car advances to the next stop when used from the platform.
-            if (shaft.onPlatform(player)) return shaft.stepDestination(level, player.isShiftKeyDown() ? -1 : 1);
+            if (shaft.onPlatform(player) && player instanceof ServerPlayer operator) MachineMenu.open(operator, shaft.owner);
             return true;
         }
         return shaft.request(level, stop);
@@ -126,12 +127,11 @@ final class ElevatorBlocks {
 
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (gate) return InteractionResult.PASS;
+            if (gate || !state.is(WarehouseMod.PLATFORM.get())) return InteractionResult.PASS;
             if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Link link) {
                 Shaft shaft = link.shaft(server);
-                if (shaft != null && shaft.onPlatform(player)
-                    && !shaft.stepDestination(server, player.isShiftKeyDown() ? -1 : 1)) {
-                    MachineBlock.tell(player, "elevator_unavailable");
+                if (shaft != null && shaft.onPlatform(player) && player instanceof ServerPlayer operator) {
+                    MachineMenu.open(operator, shaft.owner);
                 }
             }
             return InteractionResult.SUCCESS;
@@ -183,11 +183,13 @@ final class ElevatorBlocks {
         private int height;
         private int target;
         private boolean installed;
+        private boolean enclosed;
+        private int enclosureTop;
         private int nextStep;
 
         Shaft(MachineBlock.Machine owner) {
             this.owner = owner;
-            height = target = owner.getBlockPos().getY();
+            enclosureTop = height = target = owner.getBlockPos().getY();
         }
 
         private BlockPos root() { return owner.getBlockPos(); }
@@ -203,12 +205,95 @@ final class ElevatorBlocks {
             return positions;
         }
 
-        private List<BlockPos> gates(int y) {
-            List<BlockPos> positions = new ArrayList<>(6);
-            for (int level = 1; level <= 2; level++) {
-                for (int side = -1; side <= 1; side++) positions.add(root().atY(y + level).relative(right(), side));
+        private List<BlockPos> gates(int y, boolean bothSides) {
+            List<BlockPos> positions = new ArrayList<>(bothSides ? 12 : 6);
+            for (int depth : bothSides ? new int[]{0, 4} : new int[]{0}) {
+                for (int tier = 1; tier <= 2; tier++) {
+                    for (int side = -1; side <= 1; side++) {
+                        positions.add(shellPos(y + tier, depth, side));
+                    }
+                }
             }
             return positions;
+        }
+
+        private BlockPos shellPos(int y, int depth, int side) {
+            return root().atY(y).relative(front(), depth).relative(right(), side);
+        }
+
+        private int depth(BlockPos pos) {
+            return (pos.getX() - root().getX()) * front().getStepX() + (pos.getZ() - root().getZ()) * front().getStepZ();
+        }
+
+        private List<BlockPos> enclosure(int highest) {
+            List<BlockPos> positions = new ArrayList<>();
+            for (int y = root().getY() + 1; y <= highest + 2; y++) {
+                for (int side : new int[]{-2, 2}) {
+                    for (int depth = 1; depth <= 3; depth++) positions.add(shellPos(y, depth, side));
+                }
+                for (int side = -1; side <= 1; side++) {
+                    positions.add(shellPos(y, 0, side));
+                    positions.add(shellPos(y, 4, side));
+                }
+            }
+            return positions;
+        }
+
+        private boolean installedWinch(ServerLevel level) {
+            return level.getBlockState(root().below()).is(WarehouseMod.WINCH.get());
+        }
+
+        private boolean fullWall(ServerLevel level, BlockPos pos) {
+            return Block.isShapeFullBlock(level.getBlockState(pos).getCollisionShape(level, pos));
+        }
+
+        private boolean readyEnclosure(ServerLevel level) {
+            return enclosure(stops.isEmpty() ? height : stops.last()).stream()
+                .allMatch(pos -> usable(level, pos) && (owns(level, pos) || fullWall(level, pos)));
+        }
+
+        private boolean canEnclose(ServerLevel level, Player player, Collection<Integer> levels, List<BlockPos> perimeter) {
+            List<BlockPos> openings = new ArrayList<>();
+            for (int stop : levels) openings.addAll(gates(stop, true));
+            for (BlockPos pos : perimeter) {
+                if (!usable(level, pos)) return false;
+                if (owns(level, pos)) continue;
+                if (!openings.contains(pos) && fullWall(level, pos)) continue;
+                if (!canFill(level, List.of(pos), player)) return false;
+            }
+            return true;
+        }
+
+        private void installEnclosure(ServerLevel level, Collection<Integer> levels, List<BlockPos> perimeter) {
+            List<BlockPos> openings = new ArrayList<>();
+            for (int stop : levels) openings.addAll(gates(stop, true));
+            for (BlockPos pos : perimeter) {
+                if (!openings.contains(pos) && !fullWall(level, pos)) put(level, pos, WarehouseMod.SHAFT_WALL.get().defaultBlockState());
+            }
+            for (int stop : levels) {
+                for (BlockPos pos : gates(stop, true)) {
+                    put(level, pos, gateState(pos, height == stop && boardingFloor(level, stop, depth(pos))));
+                }
+            }
+            enclosed = true;
+            enclosureTop = Math.max(enclosureTop, levels.stream().mapToInt(Integer::intValue).max().orElse(height));
+            owner.setChanged();
+        }
+
+        boolean upgrade(ServerLevel level, Player player) {
+            if (!installed || enclosed || moving() || stops.isEmpty() || !installedWinch(level)) return false;
+            List<BlockPos> perimeter = enclosure(stops.last());
+            if (!canEnclose(level, player, stops, perimeter)) return false;
+            installEnclosure(level, stops, perimeter);
+            return true;
+        }
+
+        private boolean boardingFloor(ServerLevel level, int height, int depth) {
+            for (int side = -1; side <= 1; side++) {
+                BlockPos floor = shellPos(height, depth, side);
+                if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) return false;
+            }
+            return true;
         }
 
         private BlockPos stationAt(int y) { return root().atY(y + 1).relative(right(), -2); }
@@ -225,20 +310,18 @@ final class ElevatorBlocks {
             }
             if (stops.size() >= 4 || !installed && y != root().getY()
                 || stops.stream().anyMatch(stop -> Math.abs(stop - y) < 3)) return false;
-            List<BlockPos> gates = gates(y);
-            if (!canFill(level, gates, player)) return false;
-            for (int side = -1; side <= 1; side++) {
-                BlockPos landing = root().atY(y).relative(right(), side);
-                if (!level.getBlockState(landing).isFaceSturdy(level, landing, Direction.UP)) return false;
-            }
+            if (!installedWinch(level) || !boardingFloor(level, y, 0)) return false;
+            TreeSet<Integer> expanded = new TreeSet<>(stops);
+            expanded.add(y);
+            List<BlockPos> perimeter = enclosure(expanded.last());
+            if (!canEnclose(level, player, expanded, perimeter)) return false;
             if (!installed) {
                 List<BlockPos> base = deck(height);
                 if (!canFill(level, base, player)) return false;
                 setDeck(level, height);
                 installed = true;
             }
-            boolean open = height == y;
-            for (BlockPos pos : gates) put(level, pos, gateState(open));
+            installEnclosure(level, expanded, perimeter);
             stops.add(y);
             station.controller = root();
             station.controllerId = id;
@@ -265,7 +348,7 @@ final class ElevatorBlocks {
         }
 
         private boolean request(ServerLevel level, int stop) {
-            if (!installed || stops.size() < 2 || moving() || stop == height || !stops.contains(stop) || !ready(level)
+            if (!installed || !enclosed || !installedWinch(level) || stops.size() < 2 || moving() || stop == height || !stops.contains(stop) || !ready(level)
                 || !clearRoute(level, stop) || !gateClear(level) || riders(level) == null) return false;
             int cost = FE_PER_BLOCK * Math.abs(stop - height);
             if (!owner.energy.spend(cost)) return false;
@@ -278,7 +361,9 @@ final class ElevatorBlocks {
 
         private boolean ready(ServerLevel level) {
             return deck(height).stream().allMatch(pos -> usable(level, pos) && owns(level, pos) && level.getBlockState(pos).is(WarehouseMod.PLATFORM.get()))
-                && stops.stream().allMatch(stop -> gates(stop).stream().allMatch(pos -> usable(level, pos) && owns(level, pos)));
+                && (!enclosed || installedWinch(level) && readyEnclosure(level))
+                && stops.stream().allMatch(stop -> gates(stop, enclosed).stream().allMatch(pos -> usable(level, pos)
+                    && owns(level, pos) && level.getBlockState(pos).is(WarehouseMod.GATE.get())));
         }
 
         private boolean clearRoute(ServerLevel level, int stop) {
@@ -293,15 +378,15 @@ final class ElevatorBlocks {
             return true;
         }
 
-        private BlockState gateState(boolean open) {
-            return WarehouseMod.GATE.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front())
+        private BlockState gateState(BlockPos pos, boolean open) {
+            Direction towardShaft = depth(pos) == 0 ? front() : front().getOpposite();
+            return WarehouseMod.GATE.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, towardShaft)
                 .setValue(BlockStateProperties.OPEN, open);
         }
 
         private boolean gateClear(ServerLevel level) {
-            BlockState gate = gateState(false);
-            for (BlockPos pos : gates(height)) {
-                VoxelShape shape = gate.getCollisionShape(level, pos);
+            for (BlockPos pos : gates(height, enclosed)) {
+                VoxelShape shape = gateState(pos, false).getCollisionShape(level, pos);
                 for (AABB bounds : shape.toAabbs()) {
                     if (!level.getEntities((net.minecraft.world.entity.Entity) null, bounds.move(pos), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty()) return false;
                 }
@@ -311,8 +396,8 @@ final class ElevatorBlocks {
 
         private void setGate(ServerLevel level, int stop, boolean open) {
             if (!stops.contains(stop)) return;
-            for (BlockPos pos : gates(stop)) {
-                if (owns(level, pos)) level.setBlock(pos, gateState(open), Block.UPDATE_ALL);
+            for (BlockPos pos : gates(stop, enclosed)) {
+                if (owns(level, pos)) level.setBlock(pos, gateState(pos, open && boardingFloor(level, stop, depth(pos))), Block.UPDATE_ALL);
             }
         }
 
@@ -323,10 +408,26 @@ final class ElevatorBlocks {
             return bounds;
         }
 
-        private boolean onPlatform(Entity entity) {
+        boolean onPlatform(Entity entity) {
             AABB floor = floorBounds();
             return entity.getY() >= height + 0.86 && entity.getY() <= height + 2.0
                 && floor.contains(entity.getX(), height + 0.5, entity.getZ());
+        }
+
+        int availableDirections(Player player) {
+            if (!enclosed || moving() || !onPlatform(player) || !(player.level() instanceof ServerLevel level)
+                || !installedWinch(level)) return 0;
+            return (stops.lower(height) == null ? 0 : 1 << MachineMenu.DOWN)
+                | (stops.higher(height) == null ? 0 : 1 << MachineMenu.UP);
+        }
+
+        boolean select(ServerLevel level, Player player, int button) {
+            if ((availableDirections(player) & (1 << button)) == 0) return false;
+            if (!stepDestination(level, button == MachineMenu.UP ? 1 : -1)) {
+                MachineBlock.tell(player, "elevator_unavailable");
+                return false;
+            }
+            return true;
         }
 
         private List<Entity> riders(ServerLevel level) {
@@ -411,8 +512,10 @@ final class ElevatorBlocks {
 
         private void removeStation(ServerLevel level, int stop) {
             if (!stops.remove(stop)) return;
-            for (BlockPos pos : gates(stop)) {
-                if (owns(level, pos)) clear(level, pos);
+            for (BlockPos pos : gates(stop, enclosed)) {
+                if (!owns(level, pos)) continue;
+                if (enclosed) put(level, pos, WarehouseMod.SHAFT_WALL.get().defaultBlockState());
+                else clear(level, pos);
             }
             owner.setChanged();
         }
@@ -422,8 +525,13 @@ final class ElevatorBlocks {
             for (BlockPos pos : deck(height)) {
                 if (owns(level, pos)) clear(level, pos);
             }
+            if (enclosed) {
+                for (BlockPos pos : enclosure(Math.max(root().getY(), enclosureTop))) {
+                    if (owns(level, pos)) clear(level, pos);
+                }
+            }
             for (int stop : stops) {
-                for (BlockPos pos : gates(stop)) {
+                for (BlockPos pos : gates(stop, enclosed)) {
                     if (owns(level, pos)) clear(level, pos);
                 }
                 BlockPos station = stationAt(stop);
@@ -442,6 +550,8 @@ final class ElevatorBlocks {
             output.putInt("Height", height);
             output.putInt("Target", target);
             output.putBoolean("Installed", installed);
+            output.putBoolean("Enclosed", enclosed);
+            output.putInt("EnclosureTop", enclosureTop);
         }
 
         void load(ValueInput input) {
@@ -450,6 +560,8 @@ final class ElevatorBlocks {
             height = Math.clamp(input.getIntOr("Height", base), base, base + MAX_RISE);
             target = Math.clamp(input.getIntOr("Target", height), base, base + MAX_RISE);
             installed = input.getBooleanOr("Installed", false);
+            enclosed = input.getBooleanOr("Enclosed", false);
+            enclosureTop = Math.clamp(input.getIntOr("EnclosureTop", base), base, base + MAX_RISE);
             stops.clear();
             input.read("Stops", Codec.INT.listOf()).orElse(List.of()).stream()
                 .filter(stop -> stop >= base && stop <= base + MAX_RISE).distinct().limit(4).forEach(stops::add);

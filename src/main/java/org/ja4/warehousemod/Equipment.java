@@ -18,6 +18,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -78,6 +80,17 @@ final class Equipment extends Entity {
         builder.define(KIND, 0).define(ENERGY, 0).define(LOAD, 0).define(EXTENSION, 0f);
     }
 
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return kind() == Kind.FORKLIFT ? EntityDimensions.fixed(1.28f, 2.35f) : super.getDimensions(pose);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> entry) {
+        super.onSyncedDataUpdated(entry);
+        if (KIND.equals(entry)) refreshDimensions();
+    }
+
     Kind kind() { return Kind.values()[entityData.get(KIND)]; }
     CargoBlock.Load load() { return CargoBlock.Load.values()[entityData.get(LOAD)]; }
     int energy() { return entityData.get(ENERGY); }
@@ -118,13 +131,18 @@ final class Equipment extends Entity {
     protected boolean canAddPassenger(Entity entity) { return entity instanceof Player && getPassengers().isEmpty(); }
 
     @Override
+    public boolean shouldRiderSit() { return kind() == Kind.FORKLIFT; }
+
+    @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
         if (!hasPassenger(passenger)) return;
         Vec3 seat = position().add(0, seatHeight(), 0);
+        if (kind() == Kind.FORKLIFT) seat = seat.add(Vec3.directionFromRotation(0, getYRot()).scale(-0.22));
         move.accept(passenger, seat.x, seat.y, seat.z);
+        if (kind() == Kind.FORKLIFT && passenger instanceof LivingEntity rider) rider.setYBodyRot(getYRot());
     }
 
-    private double seatHeight() { return kind().basket ? 0.68 + extension() : kind() == Kind.FORKLIFT ? 0.67 : 0.29; }
+    private double seatHeight() { return kind().basket ? 0.68 + extension() : kind() == Kind.FORKLIFT ? 0.42 : 0.29; }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
@@ -229,7 +247,8 @@ final class Equipment extends Entity {
             for (double z : new double[]{edge.minZ, edge.maxZ}) {
                 BlockPos support = BlockPos.containing(x, center.y - 0.0625, z);
                 if (!level.isLoaded(support) || !level.getWorldBorder().isWithinBounds(support)) return false;
-                if (level.getBlockState(support).isFaceSturdy(level, support, Direction.UP)) contacts++;
+                AABB probe = new AABB(x - 0.045, center.y - 0.10, z - 0.045, x + 0.045, center.y - 0.001, z + 0.045);
+                if (level.getBlockCollisions(this, probe).iterator().hasNext()) contacts++;
             }
         }
         return contacts >= 2;
@@ -246,7 +265,7 @@ final class Equipment extends Entity {
 
     private AABB cargoBounds() {
         double height = switch (load()) {
-            case CRATE -> 0.77;
+            case CRATE -> 0.69;
             case BUNDLE -> 0.52;
             default -> 0.18;
         };
@@ -263,7 +282,8 @@ final class Equipment extends Entity {
         Vec3 center = position().add(0, next + (kind().basket ? 0.72 : 0.45), 0);
         if (!kind().basket) center = center.add(Vec3.directionFromRotation(0, getYRot()).scale(0.87));
         AABB swept = AABB.ofSize(center, kind().basket ? 1.13 : 0.80, kind().basket ? 0.63 : 0.22, kind().basket ? 1.12 : 0.80);
-        if (!level.noCollision(this, swept)) return;
+        if (!level.noCollision(this, swept) || !pallet.isEmpty()
+            && !level.noCollision(this, cargoBounds().move(0, next - height, 0))) return;
         if (kind().basket && getFirstPassenger() instanceof Player player
             && !level.noCollision(player, player.getBoundingBox().move(0, next - height, 0))) return;
         if (next > height) consume(10);
@@ -278,7 +298,7 @@ final class Equipment extends Entity {
             BlockPos pos = BlockPos.containing(position().add(forward.scale(reach)).add(0, forkHeight + 0.14, 0));
             if (!player.mayUseItemAt(pos, Direction.UP, ItemStack.EMPTY) || !player.mayInteract(level, pos)) return;
             CargoBlock.Storage storage = CargoBlock.storage(level, pos);
-            if (storage == null || storage.section() % 2 != 0 || storage.getBlockPos().getY() != pos.getY()) continue;
+            if (storage == null || !storage.shelf() || storage.getBlockPos().getY() != pos.getY()) continue;
             if (pallet.isEmpty()) {
                 ItemStack taken = storage.take(level);
                 if (!taken.isEmpty()) setPallet(taken);
@@ -389,8 +409,8 @@ final class Equipment extends Entity {
             if (!kind().basket && ElevatorBlocks.onPlatform((ServerLevel) level(), this)) {
                 landingDirection = direction;
             } else if (kind() == Kind.FORKLIFT) {
-                double shelf = direction > 0 ? Math.floor(target / 2) : Math.ceil(target / 2);
-                target = Math.clamp(2 * (shelf + direction), 0, kind().rise);
+                double shelf = direction > 0 ? Math.floor(target) : Math.ceil(target);
+                target = Math.clamp(shelf + direction, 0, kind().rise);
             }
         }
         if ((pressed & Controls.TRANSFER) != 0) transfer = true;

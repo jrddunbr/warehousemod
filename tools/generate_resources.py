@@ -66,16 +66,32 @@ def glass(x, y):
     return rgba("8ac7cd", 37)
 
 
-def machine_face(scale_color, lit=False):
+def machine_face(name, scale_color, lit=False):
     base = metal(scale_color, "303942", True)
 
     def pixel(x, y):
-        if 3 <= x < 13 and 3 <= y < 7:
-            if 5 <= x < 11 and y in (4, 5):
-                return rgba("ffe257" if lit else "5c5c44")
-            return rgba("1e242d")
-        if 3 <= x < 13 and 9 <= y < 14:
-            return rgba("2e3741" if y % 2 else "61707a")
+        if name == "fuel_generator":
+            if 2 <= x <= 13 and 5 <= y <= 13:
+                if x in (2, 13) or y in (5, 13):
+                    return rgba("262833")
+                if 4 <= x <= 11 and 7 <= y <= 11:
+                    if lit and y >= 9 and (x + 2 * y) % 4 != 0:
+                        return rgba("ffbd4c" if y == 11 else "e76a29")
+                    return rgba("504446" if y % 2 else "262833")
+                return rgba("835848")
+        elif name == "charging_dock":
+            if 2 <= x <= 13 and 2 <= y <= 12:
+                if 5 <= x <= 10 and (x, y) in {(8, 3), (7, 4), (6, 5), (7, 5), (8, 5), (9, 5),
+                                                (8, 6), (7, 7), (6, 8)}:
+                    return rgba("92f7d1" if lit else "629993")
+                if y >= 10 and x in (5, 6, 9, 10):
+                    return rgba("e8bc61")
+                return rgba("243c4b")
+        else:
+            if 3 <= x <= 12 and 4 <= y <= 8:
+                return rgba("c8eda4" if lit and y == 6 else "263749")
+            if 6 <= x <= 9 and 10 <= y <= 13:
+                return rgba("cc9c54" if y == 10 else "615340")
         return base(x, y)
     return pixel
 
@@ -208,12 +224,38 @@ for name, (boxes, texture) in panel_models.items():
     model(name, boxes, texture, translucent=name == "window_panel")
     item(name, name)
 
-model("opened_door", [box([0, 13, 6], [16, 16, 10])], "door_motor")
 model(EMPTY, [], EMPTY)
 bay_variants = {}
-for panel, axis, opened, row in product(panel_models, "xyz", ("true", "false"), range(3)):
-    appearance = ("opened_door" if row == 2 else EMPTY) if panel == "roll_up_door" and opened == "true" else panel
-    bay_variants[f"axis={axis},open={opened},panel={panel},row={row}"] = baked(appearance, y=90 if axis == "x" else 0)
+for panel, axis, opened, row, column in product(panel_models, "xyz", ("true", "false"), range(3), range(3)):
+    texture = panel_models[panel][1]
+    appearance = f"bay/{panel}_{row}{column}"
+    left, right = (-8 if column == 0 else 0), (24 if column == 2 else 16)
+    bottom, top = (-8 if row == 0 else 0), (24 if row == 2 else 16)
+    if panel == "roll_up_door" and opened == "true":
+        appearance = f"bay/open_door_{column}" if row == 2 else EMPTY
+        if row == 2:
+            model(appearance, [box([left, 13, 6], [right, top, 10])], "door_motor")
+    elif panel in ("roof_panel", "mezzanine_deck"):
+        model(appearance, [box([left, 0 if panel == "mezzanine_deck" else 13, bottom], [right, 16, top])], texture)
+    else:
+        boxes = [box([left, bottom, 7], [right, top, 9])]
+        if panel == "window_panel":
+            glazed_left = 0 if column == 0 else left
+            glazed_right = 16 if column == 2 else right
+            glazed_bottom = 0 if row == 0 else bottom
+            glazed_top = 16 if row == 2 else top
+            boxes = [box([glazed_left, glazed_bottom, 7], [glazed_right, glazed_top, 9])]
+            if left < glazed_left:
+                boxes.append(box([left, bottom, 6.5], [glazed_left, top, 9.5], "frame"))
+            if right > glazed_right:
+                boxes.append(box([glazed_right, bottom, 6.5], [right, top, 9.5], "frame"))
+            if bottom < glazed_bottom:
+                boxes.append(box([glazed_left, bottom, 6.5], [glazed_right, glazed_bottom, 9.5], "frame"))
+            if top > glazed_top:
+                boxes.append(box([glazed_left, glazed_top, 6.5], [glazed_right, top, 9.5], "frame"))
+        model(appearance, boxes, texture,
+              {"frame": STEEL} if panel == "window_panel" else None, translucent=panel == "window_panel")
+    bay_variants[f"axis={axis},column={column},open={opened},panel={panel},row={row}"] = baked(appearance, y=90 if axis == "x" else 0)
 state("bay_part", variants=bay_variants)
 
 slats = [box([0, 0, z], [16, 2, z + 3]) for z in (0, 4, 9, 13)]
@@ -222,7 +264,7 @@ model("rack_posts", posts, "racking")
 model("rack_shelf", [box([0, 0, 0], [16, 2, 16])], "racking")
 model("rack_item", posts + [box([0, y, 0], [16, y + 2, 16]) for y in (0, 7, 14)], "racking")
 model("pallet", slats, "wood")
-model("loaded_crate", [box([2, 2, 2], [14, 13, 14])], "crate")
+model("loaded_crate", [box([2, 2, 2], [14, 12, 14])], "crate")
 model("loaded_bundle", [box([1, 2, 2], [15, 10, 14]),
       box([4, 2, 1.9], [5, 10.2, 14.1], "straps"), box([11, 2, 1.9], [12, 10.2, 14.1], "straps")],
       "bundle", {"straps": "strap"})
@@ -232,8 +274,29 @@ loads = [
     {"when": {"load": "crate"}, "apply": baked("loaded_crate")},
     {"when": {"load": "bundle"}, "apply": baked("loaded_bundle")},
 ]
-state("rack", multipart=[{"apply": baked("rack_posts")},
-                         {"when": {"section": "0|2|4"}, "apply": baked("rack_shelf")}, *loads])
+model("wide_rack_shelf", [box([0, 0, 0], [16, 1, 16])], "racking")
+model("wide_rack_left", [box([0, 0, z], [1, 16, z + 2]) for z in (0, 14)], "racking")
+model("wide_rack_right", [box([15, 0, z], [16, 16, z + 2]) for z in (0, 14)], "racking")
+model("shelf_pallet", [box([0, 1, z], [16, 3, z + 3]) for z in (0, 4, 9, 13)], "wood")
+model("shelf_crate", [box([2, 3, 2], [14, 12, 14])], "crate")
+model("shelf_bundle", [box([1, 3, 2], [15, 10, 14]),
+      box([4, 3, 1.9], [5, 10.2, 14.1], "straps"), box([11, 3, 1.9], [12, 10.2, 14.1], "straps")],
+      "bundle", {"straps": "strap"})
+wide = "left|center|right"
+rack_parts = [
+    {"when": {"column": "legacy"}, "apply": baked("rack_posts")},
+    {"when": {"section": "0|2|4", "column": "legacy"}, "apply": baked("rack_shelf")},
+    {"when": {"column": wide}, "apply": baked("wide_rack_shelf")},
+    {"when": {"load": "empty|crate|bundle", "column": wide}, "apply": baked("shelf_pallet")},
+    {"when": {"load": "crate", "column": wide}, "apply": baked("shelf_crate")},
+    {"when": {"load": "bundle", "column": wide}, "apply": baked("shelf_bundle")},
+]
+for load in loads:
+    rack_parts.append({"when": {**load["when"], "column": "legacy"}, "apply": load["apply"]})
+for side, facing in product(("left", "right"), ROTATIONS):
+    rack_parts.append({"when": {"column": side, "facing": facing},
+                       "apply": baked(f"wide_rack_{side}", y=ROTATIONS[facing])})
+state("rack", multipart=rack_parts)
 state("pallet", multipart=loads)
 for name, item_model in (("pallet", "pallet"), ("rack", "rack_item"), ("crate", "crate_item")):
     item(name, item_model)
@@ -243,10 +306,10 @@ machine_colors = {"fuel_generator": "b8813d", "charging_dock": "4b778c",
 for name, color in machine_colors.items():
     for lit in (False, True):
         suffix = name + ("_lit" if lit else "")
-        png(ASSETS / f"textures/block/{suffix}.png", 16, 16, machine_face(color, lit))
+        png(ASSETS / f"textures/block/{suffix}.png", 16, 16, machine_face(name, color, lit))
         faces = {side: {"texture": "#surface" if side != "south" else "#front"} for side in FACES}
         model(suffix, [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}], STEEL, {"front": suffix})
-    state(name, variants={f"facing={facing},lit={lit}": baked(name + ("_lit" if lit == "true" else ""), y=(angle + 180) % 360)
+    state(name, variants={f"facing={facing},lit={lit}": baked(name + ("_lit" if lit == "true" else ""), y=(angle + (180 if name in ("fuel_generator", "charging_dock") else 0)) % 360)
                           for facing, angle in ROTATIONS.items() for lit in ("true", "false")})
     item(name, name)
     simple_drop(name)
@@ -258,6 +321,16 @@ state("freight_platform", variants={"": baked("freight_platform")})
 state("landing_gate", variants={f"facing={facing},open={opened}":
       baked(EMPTY if opened == "true" else "landing_gate", y=angle)
       for facing, angle in ROTATIONS.items() for opened in ("true", "false")})
+
+
+model("shaft_enclosure", [box([0, 0, 0], [16, 16, 16])], "corrugated")
+state("shaft_enclosure", variants={"": baked("shaft_enclosure")})
+model("elevator_winch", [box([0, 0, 0], [16, 16, 16]),
+      box([1, 3, -1], [4, 13, 0], "drive"), box([12, 3, -1], [15, 13, 0], "drive"),
+      box([4, 5, -1], [12, 11, 0], "spool")], STEEL, {"drive": "safety", "spool": "strap"})
+state("elevator_winch", variants={"": baked("elevator_winch")})
+item("elevator_winch", "elevator_winch")
+simple_drop("elevator_winch")
 
 
 def marking(pattern, color):
@@ -356,6 +429,7 @@ recipe("fuel_generator", ["minecraft:furnace", motor, sheet, sheet])
 recipe("charging_dock", [motor, sheet, sheet])
 recipe("elevator_controller", [motor, piston, piston, MOD + "mezzanine_deck"])
 recipe("call_station", [sheet, redstone])
+recipe("elevator_winch", [motor, "minecraft:iron_chain", sheet, sheet])
 recipe("warehouse_guide", ["minecraft:book", sheet, "minecraft:paper"])
 for color in COLORS:
     recipe("markings_" + color, ["minecraft:paper", f"minecraft:{color}_dye"], count=8,
@@ -365,10 +439,13 @@ write_json(DATA / "tags/item/bulk_materials.json",
            {"replace": False, "values": ["#minecraft:logs", "#minecraft:planks", "minecraft:stone", "minecraft:cobblestone"]})
 names = {"i_beam": "Steel I-Beam", "steel_sheet": "Thin Steel Sheet", "bolt": "Steel Bolt",
          "personnel_surround": "Personnel Door Surround", "roll_up_door": "Roll-Up Door Kit",
-         "crate": "Pallet Crate", "pallet": "Pallet", "rack": "Three-Level Pallet Rack",
+         "crate": "Pallet Crate", "pallet": "Pallet", "rack": "Pallet Rack Bay",
          "warehouse_guide": "Warehouse Building Guide", "freight_platform": "Freight Platform",
-         "call_station": "Elevator Call Station"}
+         "call_station": "Elevator Call Station", "elevator_winch": "Freight Elevator Winch"}
 lang = {"itemGroup.warehousemod.warehouse": "Warehouse Mod",
+        "menu.warehousemod.fuel": "Fuel remaining",
+        "menu.warehousemod.previous_floor": "Lower floor",
+        "menu.warehousemod.next_floor": "Upper floor",
         "entity.warehousemod.equipment": "Warehouse Equipment",
         "key.category.warehousemod.equipment": "Warehouse Equipment",
         "key.warehousemod.raise": "Raise Equipment / Next Landing",
@@ -378,20 +455,20 @@ lang = {"itemGroup.warehousemod.warehouse": "Warehouse Mod",
         "menu.warehousemod.bundle": "Bulk Bundle"}
 for name in {*items, *names, *machine_colors, *panel_models, *("marking_" + pattern for pattern in PATTERNS)}:
     lang["item.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
-for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", *machine_colors}:
+for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", "shaft_enclosure", "elevator_winch", *machine_colors}:
     lang["block.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
 for name, value in {
     "needs_bolt": "You need a steel bolt to join these beams.",
     "needs_bay": "This kit needs a clear, fully bolted 3×3 bay.",
     "door_unavailable": "The door needs 100 FE and a clear opening.",
-    "rack_clearance": "The rack needs five clear blocks above its base.",
+    "rack_clearance": "A rack bay needs a clear three-by-three area above solid flooring.",
     "charge": "%s / %s FE",
     "pack_unavailable": "Lower and unload the equipment before packing it.",
     "no_transfer": "Align the forks with an accessible pallet or empty shelf.",
     "controller_selected": "Elevator controller selected.",
     "station_linked": "Landing linked to the elevator.",
-    "invalid_station": "Link the bottom station first. Stations must face the shaft, two blocks to the left of the controller, at least three blocks apart.",
-    "elevator_unavailable": "The elevator needs two linked landings, a clear shaft, and enough FE for the trip.",
+    "invalid_station": "Fit a winch below the controller and leave room for the enclosure and both gates. Link the lowest station first.",
+    "elevator_unavailable": "The elevator needs a winch, two protected landings, a clear shaft, and enough FE.",
 }.items():
     lang["message.warehousemod." + name] = value
 write_json(ASSETS / "lang/en_us.json", dict(sorted(lang.items())))

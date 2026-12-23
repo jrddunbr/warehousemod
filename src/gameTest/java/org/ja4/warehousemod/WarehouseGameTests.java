@@ -85,6 +85,9 @@ final class WarehouseGameTests {
         test.assertTrue(place(player, BayBlock.Kind.PERSONNEL.kit(), bottom, Direction.UP) == InteractionResult.SUCCESS,
             "A fully bolted frame must accept the personnel-door surround");
         test.assertTrue(level.getBlockState(anchor).is(WarehouseMod.BAY.get()), "The bay anchor should exist");
+        var shape = level.getBlockState(anchor).getShape(level, anchor);
+        test.assertTrue(shape.min(Direction.Axis.X) == -0.5 && shape.min(Direction.Axis.Y) == -0.5,
+            "Panel edges meet both beam centerlines");
         test.assertTrue(level.getBlockState(geometry.cell(1, 0)).isAir(), "Vanilla door lower cell should be open");
         test.assertTrue(level.getBlockState(geometry.cell(1, 1)).isAir(), "Vanilla door upper cell should be open");
         test.assertTrue(place(player, new ItemStack(Items.OAK_DOOR), bottom, Direction.UP) == InteractionResult.SUCCESS,
@@ -142,18 +145,27 @@ final class WarehouseGameTests {
         BlockPos bottom = at(test, 3, 1, 3);
         test.assertTrue(place(player, new ItemStack(WarehouseMod.catalogItem("rack")), bottom.below(), Direction.UP) == InteractionResult.SUCCESS,
             "A rack kit installs three shelf levels");
-        for (int height : new int[]{0, 2, 4}) {
-            var shelf = CargoBlock.storage(level, bottom.above(height));
-            test.assertTrue(shelf != null && shelf.available(), "Each shelf should have its own vacant pallet slot");
+        BlockPos adjacent = bottom.east(3);
+        test.assertTrue(place(player, new ItemStack(WarehouseMod.catalogItem("rack")), adjacent.below(), Direction.UP)
+            == InteractionResult.SUCCESS, "Rack bays can sit directly beside each other");
+        for (int x = -1; x <= 1; x++) {
+            for (int height = 0; height < 3; height++) {
+                var shelf = CargoBlock.storage(level, bottom.east(x).above(height));
+                test.assertTrue(shelf != null && shelf.available(), "All nine positions have an independent pallet slot");
+            }
         }
         ItemStack pallet = loadedPallet();
-        CargoBlock.storage(level, bottom.above(4)).setPallet(pallet);
+        CargoBlock.storage(level, bottom.east().above(2)).setPallet(pallet);
         level.destroyBlock(bottom.above(1), true);
-        for (int height = 0; height < 5; height++) {
-            test.assertTrue(level.getBlockState(bottom.above(height)).isAir(), "Breaking a post invalidates the whole rack");
+        for (int x = -1; x <= 1; x++) {
+            for (int height = 0; height < 3; height++) {
+                test.assertTrue(level.getBlockState(bottom.east(x).above(height)).isAir(), "Breaking a shelf removes only its bay");
+                test.assertTrue(level.getBlockState(adjacent.east(x).above(height)).is(WarehouseMod.RACK.get()),
+                    "The adjacent bay is independent");
+            }
         }
-        test.assertTrue(itemCount(level, bottom.above(3), pallet) == 1, "A loaded shelf drops exactly one intact pallet");
-        test.assertTrue(itemCount(level, bottom.above(3), new ItemStack(WarehouseMod.catalogItem("rack"))) == 1,
+        test.assertTrue(itemCount(level, bottom.above(), pallet) == 1, "A loaded shelf drops exactly one intact pallet");
+        test.assertTrue(itemCount(level, bottom.above(), new ItemStack(WarehouseMod.catalogItem("rack"))) == 1,
             "The rack kit is recovered once");
         test.succeed();
     }
@@ -271,7 +283,8 @@ final class WarehouseGameTests {
         level.setBlockAndUpdate(base, WarehouseMod.ELEVATOR.get().defaultBlockState().setValue(facing, Direction.SOUTH));
         for (int side = -1; side <= 1; side++) {
             for (int depth = 0; depth <= 3; depth++) {
-                level.setBlockAndUpdate(base.east(side).above(rise).north(depth), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(base.east(side).above(rise).north(depth),
+                    (depth % 2 == 0 ? Blocks.STONE : Blocks.POLISHED_ANDESITE).defaultBlockState());
             }
             if (side != 0) level.setBlockAndUpdate(base.east(side), Blocks.STONE.defaultBlockState());
         }
@@ -281,14 +294,21 @@ final class WarehouseGameTests {
         BlockPos upper = lower.above(rise);
         for (BlockPos station : new BlockPos[]{lower, upper}) {
             level.setBlockAndUpdate(station, WarehouseMod.STATION.get().defaultBlockState().setValue(facing, Direction.SOUTH));
+            if (station.equals(lower)) {
+                test.assertFalse(ElevatorBlocks.link(level, base, machine(level, station), player), "The lift requires an installed winch");
+                level.setBlockAndUpdate(base.below(), WarehouseMod.WINCH.get().defaultBlockState());
+            }
             test.assertTrue(ElevatorBlocks.link(level, base, machine(level, station), player), "Each landing links to the shaft");
         }
         // Stage a loaded pallet and transfer it from the floor with the vehicle's real fork logic.
-        BlockPos staging = deckCenter.south(2).above();
-        level.setBlockAndUpdate(staging.below(), Blocks.STONE.defaultBlockState());
-        CargoBlock.putOnFloor(level, staging, loadedPallet());
+        test.assertTrue(level.getBlockState(deckCenter.east(2).above()).is(WarehouseMod.SHAFT_WALL.get()), "One side is enclosed");
+        test.assertTrue(level.getBlockState(deckCenter.west(2).above()).is(WarehouseMod.SHAFT_WALL.get()), "The opposite side is enclosed");
+        test.assertTrue(level.getBlockState(base.south(4).above()).is(WarehouseMod.GATE.get()), "The rear has a landing gate");
         place(player, new ItemStack(WarehouseMod.catalogItem("forklift")), deckCenter, Direction.UP);
         Equipment forklift = level.getEntitiesOfClass(Equipment.class, new AABB(deckCenter.above())).getFirst();
+        forklift.setPos(forklift.position().add(0, 0, -0.18));
+        BlockPos staging = deckCenter.south().above();
+        test.assertTrue(CargoBlock.putOnFloor(level, staging, loadedPallet()), "Stage the incoming pallet");
         forklift.setYRot(0);
         forklift.setOnGround(true);
         forklift.charge(2000);
@@ -305,7 +325,13 @@ final class WarehouseGameTests {
         driver.setPos(Vec3.atBottomCenterOf(base.west(3).above()));
         test.assertTrue(driver.startRiding(forklift), "The driver boards the loaded forklift");
         forklift.positionRider(driver);
-        test.assertTrue(ElevatorBlocks.requestFromPlatform(level, forklift, true), "The clear, charged elevator starts");
+        MachineMenu.open(driver, machine);
+        driver.setShiftKeyDown(true);
+        driver.rideTick();
+        test.assertTrue(driver.getVehicle() == forklift, "Shift in the elevator menu keeps the player seated");
+        driver.setShiftKeyDown(false);
+        test.assertTrue(driver.containerMenu.clickMenuButton(driver, MachineMenu.UP), "The upper floor button starts the lift");
+        driver.closeContainer();
         test.assertTrue(machine.energy.getAmountAsInt() == 250, "Starting the trip reserves only the required energy");
         test.runAtTickTime(10, () -> {
             var saved = machine.saveWithoutMetadata(level.registryAccess());

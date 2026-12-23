@@ -79,17 +79,29 @@ final class BayBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Kind kind = state.getValue(KIND);
-        if (kind == Kind.DECK) return Shapes.block();
+        int row = state.getValue(ROW);
+        int column = state.getValue(COLUMN);
+        int left = column == 0 ? -8 : 0;
+        int right = column == 2 ? 24 : 16;
+        int bottom = row == 0 ? -8 : 0;
+        int top = row == 2 ? 24 : 16;
+        Direction.Axis axis = state.getValue(BlockStateProperties.AXIS);
+        if (kind == Kind.DECK) return box(left, 0, bottom, right, 16, top);
         if (kind == Kind.DOOR && state.getValue(BlockStateProperties.OPEN)) {
-            if (state.getValue(ROW) < 2) return Shapes.empty();
-            return state.getValue(BlockStateProperties.AXIS) == Direction.Axis.X
-                ? box(6, 13, 0, 10, 16, 16) : box(0, 13, 6, 16, 16, 10);
+            if (row < 2) return Shapes.empty();
+            return axis == Direction.Axis.X
+                ? box(6, 13, left, 10, top, right) : box(left, 13, 6, right, top, 10);
         }
-        return switch (state.getValue(BlockStateProperties.AXIS)) {
-            case X -> box(7, 0, 0, 9, 16, 16);
-            case Z -> box(0, 0, 7, 16, 16, 9);
-            case Y -> box(0, 13, 0, 16, 16, 16);
+        return switch (axis) {
+            case X -> box(7, bottom, left, 9, top, right);
+            case Z -> box(left, bottom, 7, right, top, 9);
+            case Y -> box(left, 13, bottom, right, 16, top);
         };
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(KIND) == Kind.DECK ? Shapes.block() : super.getBlockSupportShape(state, level, pos);
     }
 
     @Override

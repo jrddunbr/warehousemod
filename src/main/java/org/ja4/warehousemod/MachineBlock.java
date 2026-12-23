@@ -7,6 +7,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -54,7 +56,8 @@ final class MachineBlock extends Block implements EntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection());
+        return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, (kind == Kind.ELEVATOR || kind == Kind.STATION)
+            ? context.getHorizontalDirection() : context.getHorizontalDirection().getOpposite());
     }
 
     @Override
@@ -71,12 +74,11 @@ final class MachineBlock extends Block implements EntityBlock {
             InteractionHand hand, BlockHitResult hit) {
         if (kind == Kind.GENERATOR && stack.has(DataComponents.COOKING_FUEL)) {
             if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof Machine machine) {
-                if (!machine.fuel.isEmpty() && !ItemStack.isSameItemSameComponents(machine.fuel, stack)) return InteractionResult.FAIL;
-                int moved = Math.min(player.isShiftKeyDown() ? stack.getCount() : 1, stack.getMaxStackSize() - machine.fuel.getCount());
-                if (moved <= 0) return InteractionResult.FAIL;
-                machine.fuel = stack.copyWithCount(machine.fuel.getCount() + moved);
-                stack.consume(moved, player);
-                machine.setChanged();
+                ItemStack fuel = machine.fuel.getItem(0);
+                if (!fuel.isEmpty() && !ItemStack.isSameItemSameComponents(fuel, stack)) return InteractionResult.FAIL;
+                if (fuel.getCount() >= stack.getMaxStackSize()) return InteractionResult.FAIL;
+                machine.fuel.setItem(0, stack.copyWithCount(fuel.getCount() + 1));
+                stack.consume(1, player);
             }
             return InteractionResult.SUCCESS;
         }
@@ -87,6 +89,7 @@ final class MachineBlock extends Block implements EntityBlock {
                     data.putLong("Controller", pos.asLong());
                     data.putString("Dimension", server.dimension().identifier().toString());
                     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+                    machine.shaft.upgrade(server, player);
                     tell(player, "controller_selected");
                 } else {
                     CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -109,13 +112,8 @@ final class MachineBlock extends Block implements EntityBlock {
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Machine machine) {
             if (kind == Kind.STATION) {
                 if (!ElevatorBlocks.useStation(server, machine, player)) tell(player, "elevator_unavailable");
-            } else if (kind == Kind.GENERATOR && player.isShiftKeyDown()) {
-                if (!machine.fuel.isEmpty()) player.getInventory().placeItemBackInInventory(machine.fuel, net.minecraft.util.Prediction.SERVER_ONLY);
-                machine.fuel = ItemStack.EMPTY;
-                machine.setChanged();
-            } else {
-                WarehouseMod.overlay(player, Component.translatable("message.warehousemod.charge",
-                    machine.energy.getAmountAsInt(), machine.energy.getCapacityAsInt()));
+            } else if (player instanceof ServerPlayer serverPlayer) {
+                MachineMenu.open(serverPlayer, machine);
             }
         }
         return InteractionResult.SUCCESS;
@@ -128,8 +126,11 @@ final class MachineBlock extends Block implements EntityBlock {
     static final class Machine extends BlockEntity {
         final PowerBuffer energy;
         final ElevatorBlocks.Shaft shaft;
-        ItemStack fuel = ItemStack.EMPTY;
+        final SimpleContainer fuel = new SimpleContainer(1) {
+            @Override public void setChanged() { Machine.this.setChanged(); }
+        };
         private int burn;
+        private int duration;
         BlockPos controller;
         java.util.UUID controllerId;
 
@@ -139,6 +140,8 @@ final class MachineBlock extends Block implements EntityBlock {
             energy = new PowerBuffer(this, kind == Kind.ELEVATOR ? 20_000 : 16_000, kind == Kind.GENERATOR);
             shaft = kind == Kind.ELEVATOR ? new ElevatorBlocks.Shaft(this) : null;
         }
+
+        int burnPercent() { return duration > 0 ? Math.clamp((int) (100L * burn / duration), 0, 100) : 0; }
 
         Kind kind() { return ((MachineBlock) getBlockState().getBlock()).kind; }
         Direction facing() { return getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING); }
@@ -169,15 +172,17 @@ final class MachineBlock extends Block implements EntityBlock {
         }
 
         private boolean ignite(ServerLevel level) {
+            ItemStack fuelStack = fuel.getItem(0);
+            if (fuelStack.isEmpty()) return false;
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition))
                 .create(LootContextParamSets.CHEST);
-            int ticks = ResolvableInt.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::burnTime,
+            int ticks = ResolvableInt.getFromItem(fuelStack, DataComponents.COOKING_FUEL, CookingFuel::burnTime,
                 new LootContext.Builder(params).create(java.util.Optional.empty()), 0);
             if (ticks <= 0) return false;
-            var remainder = fuel.getCraftingRemainder();
-            fuel.shrink(1);
+            var remainder = fuelStack.getCraftingRemainder();
+            fuel.removeItem(0, 1);
             if (remainder != null) Block.popResource(level, worldPosition, remainder.create());
-            burn = ticks;
+            burn = duration = ticks;
             return true;
         }
 
@@ -206,7 +211,7 @@ final class MachineBlock extends Block implements EntityBlock {
         public void preRemoveSideEffects(BlockPos pos, BlockState state) {
             if (!(level instanceof ServerLevel server)) return;
             if (!fuel.isEmpty() && server.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS)) {
-                Block.popResource(server, pos, fuel);
+                Block.popResource(server, pos, fuel.getItem(0));
             }
             if (shaft != null) shaft.remove(server);
             if (kind() == Kind.STATION) ElevatorBlocks.unlink(server, this);
@@ -217,7 +222,8 @@ final class MachineBlock extends Block implements EntityBlock {
             super.loadAdditional(input);
             energy.restore(input.getIntOr("Energy", 0));
             burn = Math.max(0, input.getIntOr("Burn", 0));
-            fuel = input.read("Fuel", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+            duration = Math.max(burn, input.getIntOr("Duration", burn));
+            fuel.setItem(0, input.read("Fuel", ItemStack.CODEC).orElse(ItemStack.EMPTY));
             controller = input.read("Controller", BlockPos.CODEC).orElse(null);
             controllerId = input.read("ControllerId", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
             if (shaft != null) shaft.load(input);
@@ -228,7 +234,8 @@ final class MachineBlock extends Block implements EntityBlock {
             super.saveAdditional(output);
             output.putInt("Energy", energy.getAmountAsInt());
             output.putInt("Burn", burn);
-            if (!fuel.isEmpty()) output.store("Fuel", ItemStack.CODEC, fuel);
+            output.putInt("Duration", duration);
+            if (!fuel.isEmpty()) output.store("Fuel", ItemStack.CODEC, fuel.getItem(0));
             if (controller != null && controllerId != null) {
                 output.store("Controller", BlockPos.CODEC, controller);
                 output.store("ControllerId", net.minecraft.core.UUIDUtil.CODEC, controllerId);

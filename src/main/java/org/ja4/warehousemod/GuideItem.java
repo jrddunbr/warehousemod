@@ -56,7 +56,7 @@ final class GuideItem extends Item {
 
         Use a crate or straps on a placed pallet. Crates take any loose goods. A bundle holds four stacks of one bulk item.
 
-        Right-click to open. Wrench an empty package while sneaking to remove it. Rack shelves sit at 0, 2, and 4 blocks above the base.
+        Right-click to open. Wrench an empty package while sneaking to remove it. Rack bays are 3 wide, with shelves every block. Join bays side by side.
         """,
         """
         DRIVE AND LIFT
@@ -68,9 +68,9 @@ final class GuideItem extends Item {
         """
         FREIGHT ELEVATOR
 
-        Face the controller and stations into the shaft. Put stations two blocks left of the controller, one block above each floor. Link the lowest first with a wrench.
+        Fit a winch under the controller. Leave space for the enclosure and gates. Face the controller and stations into the shaft. Put stations two blocks left of the controller, one block above each floor. Link the lowest first with a wrench.
 
-        Right-click a landing to call. On the deck, right-click it to go up or sneak-click to go down. Drivers use R/F.
+        Right-click a landing to call. On the deck, right-click it for floor controls. Drivers use R/F.
         """);
 
     GuideItem(Properties properties) {
