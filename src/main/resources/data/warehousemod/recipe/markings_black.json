@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:marking_straight",
+    "count": 8,
+    "components": {
+      "minecraft:block_state": {
+        "color": "black"
+      }
+    }
+  },
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:black_dye"
+  ]
+}

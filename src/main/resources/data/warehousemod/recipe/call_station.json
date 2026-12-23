@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:call_station",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:steel_sheet",
+    "minecraft:redstone"
+  ]
+}

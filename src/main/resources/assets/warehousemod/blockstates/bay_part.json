@@ -1,0 +1,364 @@
+{
+  "variants": {
+    "axis=x,open=true,panel=wall_panel,row=0": {
+      "model": "warehousemod:block/wall_panel",
+      "y": 90
+    },
+    "axis=x,open=true,panel=wall_panel,row=1": {
+      "model": "warehousemod:block/wall_panel",
+      "y": 90
+    },
+    "axis=x,open=true,panel=wall_panel,row=2": {
+      "model": "warehousemod:block/wall_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=wall_panel,row=0": {
+      "model": "warehousemod:block/wall_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=wall_panel,row=1": {
+      "model": "warehousemod:block/wall_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=wall_panel,row=2": {
+      "model": "warehousemod:block/wall_panel",
+      "y": 90
+    },
+    "axis=y,open=true,panel=wall_panel,row=0": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=y,open=true,panel=wall_panel,row=1": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=y,open=true,panel=wall_panel,row=2": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=y,open=false,panel=wall_panel,row=0": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=y,open=false,panel=wall_panel,row=1": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=y,open=false,panel=wall_panel,row=2": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=z,open=true,panel=wall_panel,row=0": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=z,open=true,panel=wall_panel,row=1": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=z,open=true,panel=wall_panel,row=2": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=z,open=false,panel=wall_panel,row=0": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=z,open=false,panel=wall_panel,row=1": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=z,open=false,panel=wall_panel,row=2": {
+      "model": "warehousemod:block/wall_panel"
+    },
+    "axis=x,open=true,panel=window_panel,row=0": {
+      "model": "warehousemod:block/window_panel",
+      "y": 90
+    },
+    "axis=x,open=true,panel=window_panel,row=1": {
+      "model": "warehousemod:block/window_panel",
+      "y": 90
+    },
+    "axis=x,open=true,panel=window_panel,row=2": {
+      "model": "warehousemod:block/window_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=window_panel,row=0": {
+      "model": "warehousemod:block/window_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=window_panel,row=1": {
+      "model": "warehousemod:block/window_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=window_panel,row=2": {
+      "model": "warehousemod:block/window_panel",
+      "y": 90
+    },
+    "axis=y,open=true,panel=window_panel,row=0": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=y,open=true,panel=window_panel,row=1": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=y,open=true,panel=window_panel,row=2": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=y,open=false,panel=window_panel,row=0": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=y,open=false,panel=window_panel,row=1": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=y,open=false,panel=window_panel,row=2": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=z,open=true,panel=window_panel,row=0": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=z,open=true,panel=window_panel,row=1": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=z,open=true,panel=window_panel,row=2": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=z,open=false,panel=window_panel,row=0": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=z,open=false,panel=window_panel,row=1": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=z,open=false,panel=window_panel,row=2": {
+      "model": "warehousemod:block/window_panel"
+    },
+    "axis=x,open=true,panel=personnel_surround,row=0": {
+      "model": "warehousemod:block/personnel_surround",
+      "y": 90
+    },
+    "axis=x,open=true,panel=personnel_surround,row=1": {
+      "model": "warehousemod:block/personnel_surround",
+      "y": 90
+    },
+    "axis=x,open=true,panel=personnel_surround,row=2": {
+      "model": "warehousemod:block/personnel_surround",
+      "y": 90
+    },
+    "axis=x,open=false,panel=personnel_surround,row=0": {
+      "model": "warehousemod:block/personnel_surround",
+      "y": 90
+    },
+    "axis=x,open=false,panel=personnel_surround,row=1": {
+      "model": "warehousemod:block/personnel_surround",
+      "y": 90
+    },
+    "axis=x,open=false,panel=personnel_surround,row=2": {
+      "model": "warehousemod:block/personnel_surround",
+      "y": 90
+    },
+    "axis=y,open=true,panel=personnel_surround,row=0": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=y,open=true,panel=personnel_surround,row=1": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=y,open=true,panel=personnel_surround,row=2": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=y,open=false,panel=personnel_surround,row=0": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=y,open=false,panel=personnel_surround,row=1": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=y,open=false,panel=personnel_surround,row=2": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=z,open=true,panel=personnel_surround,row=0": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=z,open=true,panel=personnel_surround,row=1": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=z,open=true,panel=personnel_surround,row=2": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=z,open=false,panel=personnel_surround,row=0": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=z,open=false,panel=personnel_surround,row=1": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=z,open=false,panel=personnel_surround,row=2": {
+      "model": "warehousemod:block/personnel_surround"
+    },
+    "axis=x,open=true,panel=roll_up_door,row=0": {
+      "model": "warehousemod:block/empty",
+      "y": 90
+    },
+    "axis=x,open=true,panel=roll_up_door,row=1": {
+      "model": "warehousemod:block/empty",
+      "y": 90
+    },
+    "axis=x,open=true,panel=roll_up_door,row=2": {
+      "model": "warehousemod:block/opened_door",
+      "y": 90
+    },
+    "axis=x,open=false,panel=roll_up_door,row=0": {
+      "model": "warehousemod:block/roll_up_door",
+      "y": 90
+    },
+    "axis=x,open=false,panel=roll_up_door,row=1": {
+      "model": "warehousemod:block/roll_up_door",
+      "y": 90
+    },
+    "axis=x,open=false,panel=roll_up_door,row=2": {
+      "model": "warehousemod:block/roll_up_door",
+      "y": 90
+    },
+    "axis=y,open=true,panel=roll_up_door,row=0": {
+      "model": "warehousemod:block/empty"
+    },
+    "axis=y,open=true,panel=roll_up_door,row=1": {
+      "model": "warehousemod:block/empty"
+    },
+    "axis=y,open=true,panel=roll_up_door,row=2": {
+      "model": "warehousemod:block/opened_door"
+    },
+    "axis=y,open=false,panel=roll_up_door,row=0": {
+      "model": "warehousemod:block/roll_up_door"
+    },
+    "axis=y,open=false,panel=roll_up_door,row=1": {
+      "model": "warehousemod:block/roll_up_door"
+    },
+    "axis=y,open=false,panel=roll_up_door,row=2": {
+      "model": "warehousemod:block/roll_up_door"
+    },
+    "axis=z,open=true,panel=roll_up_door,row=0": {
+      "model": "warehousemod:block/empty"
+    },
+    "axis=z,open=true,panel=roll_up_door,row=1": {
+      "model": "warehousemod:block/empty"
+    },
+    "axis=z,open=true,panel=roll_up_door,row=2": {
+      "model": "warehousemod:block/opened_door"
+    },
+    "axis=z,open=false,panel=roll_up_door,row=0": {
+      "model": "warehousemod:block/roll_up_door"
+    },
+    "axis=z,open=false,panel=roll_up_door,row=1": {
+      "model": "warehousemod:block/roll_up_door"
+    },
+    "axis=z,open=false,panel=roll_up_door,row=2": {
+      "model": "warehousemod:block/roll_up_door"
+    },
+    "axis=x,open=true,panel=roof_panel,row=0": {
+      "model": "warehousemod:block/roof_panel",
+      "y": 90
+    },
+    "axis=x,open=true,panel=roof_panel,row=1": {
+      "model": "warehousemod:block/roof_panel",
+      "y": 90
+    },
+    "axis=x,open=true,panel=roof_panel,row=2": {
+      "model": "warehousemod:block/roof_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=roof_panel,row=0": {
+      "model": "warehousemod:block/roof_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=roof_panel,row=1": {
+      "model": "warehousemod:block/roof_panel",
+      "y": 90
+    },
+    "axis=x,open=false,panel=roof_panel,row=2": {
+      "model": "warehousemod:block/roof_panel",
+      "y": 90
+    },
+    "axis=y,open=true,panel=roof_panel,row=0": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=y,open=true,panel=roof_panel,row=1": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=y,open=true,panel=roof_panel,row=2": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=y,open=false,panel=roof_panel,row=0": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=y,open=false,panel=roof_panel,row=1": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=y,open=false,panel=roof_panel,row=2": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=z,open=true,panel=roof_panel,row=0": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=z,open=true,panel=roof_panel,row=1": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=z,open=true,panel=roof_panel,row=2": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=z,open=false,panel=roof_panel,row=0": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=z,open=false,panel=roof_panel,row=1": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=z,open=false,panel=roof_panel,row=2": {
+      "model": "warehousemod:block/roof_panel"
+    },
+    "axis=x,open=true,panel=mezzanine_deck,row=0": {
+      "model": "warehousemod:block/mezzanine_deck",
+      "y": 90
+    },
+    "axis=x,open=true,panel=mezzanine_deck,row=1": {
+      "model": "warehousemod:block/mezzanine_deck",
+      "y": 90
+    },
+    "axis=x,open=true,panel=mezzanine_deck,row=2": {
+      "model": "warehousemod:block/mezzanine_deck",
+      "y": 90
+    },
+    "axis=x,open=false,panel=mezzanine_deck,row=0": {
+      "model": "warehousemod:block/mezzanine_deck",
+      "y": 90
+    },
+    "axis=x,open=false,panel=mezzanine_deck,row=1": {
+      "model": "warehousemod:block/mezzanine_deck",
+      "y": 90
+    },
+    "axis=x,open=false,panel=mezzanine_deck,row=2": {
+      "model": "warehousemod:block/mezzanine_deck",
+      "y": 90
+    },
+    "axis=y,open=true,panel=mezzanine_deck,row=0": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=y,open=true,panel=mezzanine_deck,row=1": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=y,open=true,panel=mezzanine_deck,row=2": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=y,open=false,panel=mezzanine_deck,row=0": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=y,open=false,panel=mezzanine_deck,row=1": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=y,open=false,panel=mezzanine_deck,row=2": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=z,open=true,panel=mezzanine_deck,row=0": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=z,open=true,panel=mezzanine_deck,row=1": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=z,open=true,panel=mezzanine_deck,row=2": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=z,open=false,panel=mezzanine_deck,row=0": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=z,open=false,panel=mezzanine_deck,row=1": {
+      "model": "warehousemod:block/mezzanine_deck"
+    },
+    "axis=z,open=false,panel=mezzanine_deck,row=2": {
+      "model": "warehousemod:block/mezzanine_deck"
+    }
+  }
+}

@@ -1,0 +1,462 @@
+package org.ja4.warehousemod;
+
+import com.mojang.serialization.Codec;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+final class ElevatorBlocks {
+    private static final int MAX_RISE = 24;
+    private static final int STEP_TICKS = 5;
+    private static final int FE_PER_BLOCK = 100;
+
+    private ElevatorBlocks() { }
+
+    static boolean link(ServerLevel level, BlockPos root, MachineBlock.Machine station, Player player) {
+        Shaft shaft = shaft(level, root);
+        if (shaft == null) return false;
+        if (station.controller != null && (!root.equals(station.controller) || !shaft.id.equals(station.controllerId))) {
+            if (!level.isLoaded(station.controller)) return false;
+            Shaft existing = shaft(level, station.controller);
+            if (existing != null && existing.id.equals(station.controllerId)) return false;
+            station.controller = null;
+            station.controllerId = null;
+        }
+        return shaft.addStation(level, station, player);
+    }
+
+    static void unlink(ServerLevel level, MachineBlock.Machine station) {
+        Shaft shaft = station.controller == null ? null : shaft(level, station.controller);
+        if (shaft != null && shaft.id.equals(station.controllerId)) {
+            shaft.removeStation(level, station.getBlockPos().getY() - 1);
+        }
+    }
+
+    static boolean useStation(ServerLevel level, MachineBlock.Machine station, Player player) {
+        Shaft shaft = station.controller == null ? null : shaft(level, station.controller);
+        if (shaft == null || !shaft.id.equals(station.controllerId)) return false;
+        int stop = station.getBlockPos().getY() - 1;
+        if (shaft.height == stop && !shaft.moving()) {
+            // A station beside the car advances to the next stop when used from the platform.
+            if (shaft.onPlatform(player)) return shaft.stepDestination(level, player.isShiftKeyDown() ? -1 : 1);
+            return true;
+        }
+        return shaft.request(level, stop);
+    }
+
+    static boolean onPlatform(ServerLevel level, Entity vehicle) { return platformShaft(level, vehicle) != null; }
+
+    static boolean requestFromPlatform(ServerLevel level, Entity vehicle, boolean up) {
+        Shaft shaft = platformShaft(level, vehicle);
+        return shaft != null && shaft.stepDestination(level, up ? 1 : -1);
+    }
+
+    static boolean inTransit(ServerLevel level, Entity vehicle) {
+        Shaft shaft = platformShaft(level, vehicle);
+        return shaft != null && shaft.moving();
+    }
+
+    private static Shaft platformShaft(ServerLevel level, Entity vehicle) {
+        BlockPos at = BlockPos.containing(vehicle.getX(), vehicle.getY() - 0.13, vehicle.getZ());
+        return level.isLoaded(at) && level.getBlockState(at).is(WarehouseMod.PLATFORM.get())
+            && level.getBlockEntity(at) instanceof Link link ? link.shaft(level) : null;
+    }
+
+    private static Shaft shaft(ServerLevel level, BlockPos root) {
+        return level.isLoaded(root) && level.getBlockEntity(root) instanceof MachineBlock.Machine machine ? machine.shaft : null;
+    }
+
+    static final class Part extends Block implements EntityBlock {
+        private final boolean gate;
+        Part(Properties properties, boolean gate) {
+            super(properties.pushReaction(PushReaction.IMMOVEABLE));
+            this.gate = gate;
+            registerDefaultState(defaultBlockState().setValue(BlockStateProperties.OPEN, false)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(BlockStateProperties.OPEN, BlockStateProperties.HORIZONTAL_FACING);
+        }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Link(pos, state); }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+            if (!gate) return Shapes.block();
+            if (state.getValue(BlockStateProperties.OPEN)) return Shapes.empty();
+            return switch (state.getValue(BlockStateProperties.HORIZONTAL_FACING)) {
+                case EAST -> box(14, 0, 0, 16, 16, 16);
+                case WEST -> box(0, 0, 0, 2, 16, 16);
+                case SOUTH -> box(0, 0, 14, 16, 16, 16);
+                default -> box(0, 0, 0, 16, 16, 2);
+            };
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (gate) return InteractionResult.PASS;
+            if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Link link) {
+                Shaft shaft = link.shaft(server);
+                if (shaft != null && shaft.onPlatform(player)
+                    && !shaft.stepDestination(server, player.isShiftKeyDown() ? -1 : 1)) {
+                    MachineBlock.tell(player, "elevator_unavailable");
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        @Override
+        public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+            return level instanceof ServerLevel && type == WarehouseMod.ELEVATOR_PART.get()
+                ? (world, pos, block, entity) -> ((Link) entity).tick((ServerLevel) world) : null;
+        }
+    }
+
+    static final class Link extends BlockEntity {
+        private BlockPos root;
+        private UUID id;
+        Link(BlockPos pos, BlockState state) { super(WarehouseMod.ELEVATOR_PART.get(), pos, state); }
+
+        Shaft shaft(ServerLevel level) {
+            Shaft shaft = root == null ? null : ElevatorBlocks.shaft(level, root);
+            return shaft != null && shaft.id.equals(id) ? shaft : null;
+        }
+
+        void tick(ServerLevel level) {
+            if (Math.floorMod(level.getGameTime() + worldPosition.asLong(), 20) == 0
+                && (root == null || level.isLoaded(root) && shaft(level) == null)) clear(level, worldPosition);
+        }
+
+        @Override
+        protected void saveAdditional(ValueOutput output) {
+            super.saveAdditional(output);
+            if (root != null) {
+                output.store("Controller", BlockPos.CODEC, root);
+                output.store("Id", UUIDUtil.CODEC, id);
+            }
+        }
+
+        @Override
+        protected void loadAdditional(ValueInput input) {
+            super.loadAdditional(input);
+            root = input.read("Controller", BlockPos.CODEC).orElse(null);
+            id = input.read("Id", UUIDUtil.CODEC).orElse(null);
+        }
+    }
+
+    static final class Shaft {
+        private final MachineBlock.Machine owner;
+        private UUID id = UUID.randomUUID();
+        private final TreeSet<Integer> stops = new TreeSet<>();
+        private int height;
+        private int target;
+        private boolean installed;
+        private int nextStep;
+
+        Shaft(MachineBlock.Machine owner) {
+            this.owner = owner;
+            height = target = owner.getBlockPos().getY();
+        }
+
+        private BlockPos root() { return owner.getBlockPos(); }
+        private Direction front() { return owner.facing(); }
+        private Direction right() { return front().getClockWise(); }
+        private boolean moving() { return height != target; }
+
+        private List<BlockPos> deck(int y) {
+            List<BlockPos> positions = new ArrayList<>(9);
+            for (int depth = 1; depth <= 3; depth++) {
+                for (int side = -1; side <= 1; side++) positions.add(root().atY(y).relative(front(), depth).relative(right(), side));
+            }
+            return positions;
+        }
+
+        private List<BlockPos> gates(int y) {
+            List<BlockPos> positions = new ArrayList<>(6);
+            for (int level = 1; level <= 2; level++) {
+                for (int side = -1; side <= 1; side++) positions.add(root().atY(y + level).relative(right(), side));
+            }
+            return positions;
+        }
+
+        private BlockPos stationAt(int y) { return root().atY(y + 1).relative(right(), -2); }
+
+        private boolean addStation(ServerLevel level, MachineBlock.Machine station, Player player) {
+            int y = station.getBlockPos().getY() - 1;
+            if (y < root().getY() || y > root().getY() + MAX_RISE || station.facing() != front()
+                || !stationAt(y).equals(station.getBlockPos()) || moving()) return false;
+            if (stops.contains(y)) {
+                station.controller = root();
+                station.controllerId = id;
+                station.setChanged();
+                return true;
+            }
+            if (stops.size() >= 4 || !installed && y != root().getY()
+                || stops.stream().anyMatch(stop -> Math.abs(stop - y) < 3)) return false;
+            List<BlockPos> gates = gates(y);
+            if (!canFill(level, gates, player)) return false;
+            for (int side = -1; side <= 1; side++) {
+                BlockPos landing = root().atY(y).relative(right(), side);
+                if (!level.getBlockState(landing).isFaceSturdy(level, landing, Direction.UP)) return false;
+            }
+            if (!installed) {
+                List<BlockPos> base = deck(height);
+                if (!canFill(level, base, player)) return false;
+                setDeck(level, height);
+                installed = true;
+            }
+            boolean open = height == y;
+            for (BlockPos pos : gates) put(level, pos, gateState(open));
+            stops.add(y);
+            station.controller = root();
+            station.controllerId = id;
+            station.setChanged();
+            owner.setChanged();
+            return true;
+        }
+
+        private boolean canFill(ServerLevel level, Collection<BlockPos> positions, Player player) {
+            for (BlockPos pos : positions) {
+                if (!usable(level, pos) || !player.mayInteract(level, pos) || !level.getBlockState(pos).isAir()
+                    || !level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(pos), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty()) return false;
+            }
+            return true;
+        }
+
+        private boolean usable(ServerLevel level, BlockPos pos) {
+            return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos);
+        }
+
+        private boolean stepDestination(ServerLevel level, int direction) {
+            Integer stop = direction > 0 ? stops.higher(height) : stops.lower(height);
+            return stop != null && request(level, stop);
+        }
+
+        private boolean request(ServerLevel level, int stop) {
+            if (!installed || stops.size() < 2 || moving() || stop == height || !stops.contains(stop) || !ready(level)
+                || !clearRoute(level, stop) || !gateClear(level) || riders(level) == null) return false;
+            int cost = FE_PER_BLOCK * Math.abs(stop - height);
+            if (!owner.energy.spend(cost)) return false;
+            setGate(level, height, false);
+            target = stop;
+            nextStep = STEP_TICKS;
+            owner.setChanged();
+            return true;
+        }
+
+        private boolean ready(ServerLevel level) {
+            return deck(height).stream().allMatch(pos -> usable(level, pos) && owns(level, pos) && level.getBlockState(pos).is(WarehouseMod.PLATFORM.get()))
+                && stops.stream().allMatch(stop -> gates(stop).stream().allMatch(pos -> usable(level, pos) && owns(level, pos)));
+        }
+
+        private boolean clearRoute(ServerLevel level, int stop) {
+            int min = Math.min(height, stop);
+            int max = Math.max(height, stop) + 3;
+            for (int floor = min; floor <= max; floor++) {
+                if (floor == height) continue;
+                for (BlockPos pos : deck(floor)) {
+                    if (!usable(level, pos) || !level.getBlockState(pos).isAir()) return false;
+                }
+            }
+            return true;
+        }
+
+        private BlockState gateState(boolean open) {
+            return WarehouseMod.GATE.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front())
+                .setValue(BlockStateProperties.OPEN, open);
+        }
+
+        private boolean gateClear(ServerLevel level) {
+            BlockState gate = gateState(false);
+            for (BlockPos pos : gates(height)) {
+                VoxelShape shape = gate.getCollisionShape(level, pos);
+                for (AABB bounds : shape.toAabbs()) {
+                    if (!level.getEntities((net.minecraft.world.entity.Entity) null, bounds.move(pos), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty()) return false;
+                }
+            }
+            return true;
+        }
+
+        private void setGate(ServerLevel level, int stop, boolean open) {
+            if (!stops.contains(stop)) return;
+            for (BlockPos pos : gates(stop)) {
+                if (owns(level, pos)) level.setBlock(pos, gateState(open), Block.UPDATE_ALL);
+            }
+        }
+
+        private AABB floorBounds() {
+            List<BlockPos> floor = deck(height);
+            AABB bounds = new AABB(floor.getFirst());
+            for (BlockPos pos : floor) bounds = bounds.minmax(new AABB(pos));
+            return bounds;
+        }
+
+        private boolean onPlatform(Entity entity) {
+            AABB floor = floorBounds();
+            return entity.getY() >= height + 0.86 && entity.getY() <= height + 2.0
+                && floor.contains(entity.getX(), height + 0.5, entity.getZ());
+        }
+
+        private List<Entity> riders(ServerLevel level) {
+            AABB floor = floorBounds();
+            AABB scan = new AABB(floor.minX, height + 0.98, floor.minZ, floor.maxX, height + 3.55, floor.maxZ);
+            List<Entity> riders = new ArrayList<>();
+            int vehicleCount = 0;
+            for (Entity entity : level.getEntities((Entity) null, scan, entity -> !entity.isSpectator() && !entity.isPassenger())) {
+                if (entity instanceof Equipment equipment) {
+                    if (equipment.kind().basket || !equipment.stowed() || ++vehicleCount > 1) return null;
+                } else if (!(entity instanceof Player)) {
+                    if (entity.blocksBuilding) return null;
+                    continue;
+                }
+                AABB box = entity instanceof Equipment vehicle ? vehicle.travelBounds() : entity.getBoundingBox();
+                if (entity.getY() < height + 0.82 || box.minX < floor.minX || box.maxX > floor.maxX
+                    || box.minZ < floor.minZ || box.maxZ > floor.maxZ) return null;
+                riders.add(entity);
+            }
+            return riders;
+        }
+
+        void tick(ServerLevel level) {
+            if (Math.floorMod(level.getGameTime() + root().asLong(), 20) == 0) {
+                for (int stop : List.copyOf(stops)) {
+                    BlockPos pos = stationAt(stop);
+                    if (level.isLoaded(pos) && (!(level.getBlockEntity(pos) instanceof MachineBlock.Machine station)
+                        || !id.equals(station.controllerId))) removeStation(level, stop);
+                }
+            }
+            if (!moving() || --nextStep > 0) return;
+            nextStep = STEP_TICKS;
+            if (!ready(level) || !clearRoute(level, target)) return;
+            List<Entity> riders = riders(level);
+            if (riders == null) return;
+            int direction = Integer.signum(target - height);
+            int next = height + direction;
+            for (Entity rider : riders) {
+                if (!riderHasClearance(level, rider, direction)) return;
+                for (Entity passenger : rider.getIndirectPassengers()) {
+                    if (!riderHasClearance(level, passenger, direction)) return;
+                }
+            }
+            for (BlockPos pos : deck(height)) clear(level, pos);
+            setDeck(level, next);
+            for (Entity rider : riders) {
+                rider.teleportRelative(0, direction, 0);
+                rider.setOnGround(true);
+                rider.resetFallDistance();
+                for (Entity passenger : rider.getIndirectPassengers()) passenger.resetFallDistance();
+                rider.getPassengers().forEach(rider::positionRider);
+            }
+            height = next;
+            if (!moving()) setGate(level, height, true);
+            owner.setChanged();
+        }
+
+        private boolean riderHasClearance(ServerLevel level, Entity rider, int direction) {
+            AABB target = (rider instanceof Equipment vehicle ? vehicle.travelBounds() : rider.getBoundingBox())
+                .move(0, direction, 0).deflate(0.001);
+            if (direction < 0) target = target.setMinY(Math.max(target.minY, height + 1));
+            if (target.minY >= target.maxY) return true;
+            return !level.getBlockCollisions(rider, target).iterator().hasNext();
+        }
+
+        private boolean owns(ServerLevel level, BlockPos pos) {
+            return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof Link link && id.equals(link.id);
+        }
+
+        private void setDeck(ServerLevel level, int y) {
+            for (BlockPos pos : deck(y)) put(level, pos, WarehouseMod.PLATFORM.get().defaultBlockState());
+        }
+
+        private void put(ServerLevel level, BlockPos pos, BlockState state) {
+            level.setBlock(pos, state, Block.UPDATE_ALL);
+            if (level.getBlockEntity(pos) instanceof Link link) {
+                link.root = root();
+                link.id = id;
+                link.setChanged();
+            }
+        }
+
+        private void removeStation(ServerLevel level, int stop) {
+            if (!stops.remove(stop)) return;
+            for (BlockPos pos : gates(stop)) {
+                if (owns(level, pos)) clear(level, pos);
+            }
+            owner.setChanged();
+        }
+
+        void remove(ServerLevel level) {
+            if (!installed) return;
+            for (BlockPos pos : deck(height)) {
+                if (owns(level, pos)) clear(level, pos);
+            }
+            for (int stop : stops) {
+                for (BlockPos pos : gates(stop)) {
+                    if (owns(level, pos)) clear(level, pos);
+                }
+                BlockPos station = stationAt(stop);
+                if (level.isLoaded(station) && level.getBlockEntity(station) instanceof MachineBlock.Machine machine
+                    && id.equals(machine.controllerId)) {
+                    machine.controller = null;
+                    machine.controllerId = null;
+                    machine.setChanged();
+                }
+            }
+        }
+
+        void save(ValueOutput output) {
+            output.store("ShaftId", UUIDUtil.CODEC, id);
+            output.store("Stops", Codec.INT.listOf(), List.copyOf(stops));
+            output.putInt("Height", height);
+            output.putInt("Target", target);
+            output.putBoolean("Installed", installed);
+        }
+
+        void load(ValueInput input) {
+            id = input.read("ShaftId", UUIDUtil.CODEC).orElse(id);
+            int base = root().getY();
+            height = Math.clamp(input.getIntOr("Height", base), base, base + MAX_RISE);
+            target = Math.clamp(input.getIntOr("Target", height), base, base + MAX_RISE);
+            installed = input.getBooleanOr("Installed", false);
+            stops.clear();
+            input.read("Stops", Codec.INT.listOf()).orElse(List.of()).stream()
+                .filter(stop -> stop >= base && stop <= base + MAX_RISE).distinct().limit(4).forEach(stops::add);
+        }
+    }
+
+    private static void clear(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+    }
+}

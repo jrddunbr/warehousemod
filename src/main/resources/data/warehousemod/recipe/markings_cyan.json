@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:marking_straight",
+    "count": 8,
+    "components": {
+      "minecraft:block_state": {
+        "color": "cyan"
+      }
+    }
+  },
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:cyan_dye"
+  ]
+}

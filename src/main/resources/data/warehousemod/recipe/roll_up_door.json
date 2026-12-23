@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:roll_up_door",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:wall_panel",
+    "minecraft:piston",
+    "minecraft:redstone"
+  ]
+}

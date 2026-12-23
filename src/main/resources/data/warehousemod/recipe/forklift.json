@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "warehousemod:forklift",
+    "count": 1
+  },
+  "pattern": [
+    "IPI",
+    "IMI",
+    " P "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "M": "warehousemod:motor"
+  }
+}

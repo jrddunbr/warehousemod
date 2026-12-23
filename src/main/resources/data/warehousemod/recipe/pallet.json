@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "warehousemod:pallet",
+    "count": 2
+  },
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": "#minecraft:planks"
+  }
+}

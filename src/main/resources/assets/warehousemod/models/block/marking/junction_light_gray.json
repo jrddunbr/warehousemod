@@ -1,0 +1,31 @@
+{
+  "textures": {
+    "particle": "warehousemod:block/marking/junction_light_gray",
+    "surface": {
+      "sprite": "warehousemod:block/marking/junction_light_gray",
+      "force_translucent": true
+    }
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        0.2,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#surface"
+        },
+        "down": {
+          "texture": "#surface"
+        }
+      }
+    }
+  ]
+}

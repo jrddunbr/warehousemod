@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:tall_scissor_lift",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:compact_scissor_lift",
+    "warehousemod:i_beam",
+    "warehousemod:i_beam",
+    "minecraft:piston",
+    "minecraft:piston"
+  ]
+}

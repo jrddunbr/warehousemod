@@ -1,0 +1,1444 @@
+{
+  "variants": {
+    "color=white,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_white"
+    },
+    "color=orange,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_orange"
+    },
+    "color=magenta,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_magenta"
+    },
+    "color=light_blue,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_blue"
+    },
+    "color=yellow,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_yellow"
+    },
+    "color=lime,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_lime"
+    },
+    "color=pink,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_pink"
+    },
+    "color=gray,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_gray"
+    },
+    "color=light_gray,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_gray"
+    },
+    "color=cyan,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_cyan"
+    },
+    "color=purple,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_purple"
+    },
+    "color=blue,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_blue"
+    },
+    "color=brown,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_brown"
+    },
+    "color=green,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_green"
+    },
+    "color=red,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_red"
+    },
+    "color=black,facing=north,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_black"
+    },
+    "color=white,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_white"
+    },
+    "color=orange,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_orange"
+    },
+    "color=magenta,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_magenta"
+    },
+    "color=light_blue,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_blue"
+    },
+    "color=yellow,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_yellow"
+    },
+    "color=lime,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_lime"
+    },
+    "color=pink,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_pink"
+    },
+    "color=gray,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_gray"
+    },
+    "color=light_gray,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_gray"
+    },
+    "color=cyan,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_cyan"
+    },
+    "color=purple,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_purple"
+    },
+    "color=blue,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_blue"
+    },
+    "color=brown,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_brown"
+    },
+    "color=green,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_green"
+    },
+    "color=red,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_red"
+    },
+    "color=black,facing=north,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_black"
+    },
+    "color=white,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_white"
+    },
+    "color=orange,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_orange"
+    },
+    "color=magenta,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_magenta"
+    },
+    "color=light_blue,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_blue"
+    },
+    "color=yellow,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_yellow"
+    },
+    "color=lime,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_lime"
+    },
+    "color=pink,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_pink"
+    },
+    "color=gray,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_gray"
+    },
+    "color=light_gray,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_gray"
+    },
+    "color=cyan,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_cyan"
+    },
+    "color=purple,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_purple"
+    },
+    "color=blue,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_blue"
+    },
+    "color=brown,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_brown"
+    },
+    "color=green,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_green"
+    },
+    "color=red,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_red"
+    },
+    "color=black,facing=north,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_black"
+    },
+    "color=white,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_white"
+    },
+    "color=orange,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_orange"
+    },
+    "color=magenta,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_magenta"
+    },
+    "color=light_blue,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_blue"
+    },
+    "color=yellow,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_yellow"
+    },
+    "color=lime,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_lime"
+    },
+    "color=pink,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_pink"
+    },
+    "color=gray,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_gray"
+    },
+    "color=light_gray,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_gray"
+    },
+    "color=cyan,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_cyan"
+    },
+    "color=purple,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_purple"
+    },
+    "color=blue,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_blue"
+    },
+    "color=brown,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_brown"
+    },
+    "color=green,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_green"
+    },
+    "color=red,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_red"
+    },
+    "color=black,facing=north,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_black"
+    },
+    "color=white,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_white"
+    },
+    "color=orange,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_orange"
+    },
+    "color=magenta,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_magenta"
+    },
+    "color=light_blue,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_blue"
+    },
+    "color=yellow,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_yellow"
+    },
+    "color=lime,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_lime"
+    },
+    "color=pink,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_pink"
+    },
+    "color=gray,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_gray"
+    },
+    "color=light_gray,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_gray"
+    },
+    "color=cyan,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_cyan"
+    },
+    "color=purple,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_purple"
+    },
+    "color=blue,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_blue"
+    },
+    "color=brown,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_brown"
+    },
+    "color=green,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_green"
+    },
+    "color=red,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_red"
+    },
+    "color=black,facing=north,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_black"
+    },
+    "color=white,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_white"
+    },
+    "color=orange,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_orange"
+    },
+    "color=magenta,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_magenta"
+    },
+    "color=light_blue,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_blue"
+    },
+    "color=yellow,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_yellow"
+    },
+    "color=lime,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_lime"
+    },
+    "color=pink,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_pink"
+    },
+    "color=gray,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_gray"
+    },
+    "color=light_gray,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_gray"
+    },
+    "color=cyan,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_cyan"
+    },
+    "color=purple,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_purple"
+    },
+    "color=blue,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_blue"
+    },
+    "color=brown,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_brown"
+    },
+    "color=green,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_green"
+    },
+    "color=red,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_red"
+    },
+    "color=black,facing=north,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_black"
+    },
+    "color=white,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_white",
+      "y": 90
+    },
+    "color=orange,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_orange",
+      "y": 90
+    },
+    "color=magenta,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_magenta",
+      "y": 90
+    },
+    "color=light_blue,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_blue",
+      "y": 90
+    },
+    "color=yellow,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_yellow",
+      "y": 90
+    },
+    "color=lime,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_lime",
+      "y": 90
+    },
+    "color=pink,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_pink",
+      "y": 90
+    },
+    "color=gray,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_gray",
+      "y": 90
+    },
+    "color=light_gray,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_gray",
+      "y": 90
+    },
+    "color=cyan,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_cyan",
+      "y": 90
+    },
+    "color=purple,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_purple",
+      "y": 90
+    },
+    "color=blue,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_blue",
+      "y": 90
+    },
+    "color=brown,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_brown",
+      "y": 90
+    },
+    "color=green,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_green",
+      "y": 90
+    },
+    "color=red,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_red",
+      "y": 90
+    },
+    "color=black,facing=east,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_black",
+      "y": 90
+    },
+    "color=white,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_white",
+      "y": 90
+    },
+    "color=orange,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_orange",
+      "y": 90
+    },
+    "color=magenta,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_magenta",
+      "y": 90
+    },
+    "color=light_blue,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_blue",
+      "y": 90
+    },
+    "color=yellow,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_yellow",
+      "y": 90
+    },
+    "color=lime,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_lime",
+      "y": 90
+    },
+    "color=pink,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_pink",
+      "y": 90
+    },
+    "color=gray,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_gray",
+      "y": 90
+    },
+    "color=light_gray,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_gray",
+      "y": 90
+    },
+    "color=cyan,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_cyan",
+      "y": 90
+    },
+    "color=purple,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_purple",
+      "y": 90
+    },
+    "color=blue,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_blue",
+      "y": 90
+    },
+    "color=brown,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_brown",
+      "y": 90
+    },
+    "color=green,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_green",
+      "y": 90
+    },
+    "color=red,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_red",
+      "y": 90
+    },
+    "color=black,facing=east,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_black",
+      "y": 90
+    },
+    "color=white,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_white",
+      "y": 90
+    },
+    "color=orange,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_orange",
+      "y": 90
+    },
+    "color=magenta,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_magenta",
+      "y": 90
+    },
+    "color=light_blue,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_blue",
+      "y": 90
+    },
+    "color=yellow,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_yellow",
+      "y": 90
+    },
+    "color=lime,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_lime",
+      "y": 90
+    },
+    "color=pink,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_pink",
+      "y": 90
+    },
+    "color=gray,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_gray",
+      "y": 90
+    },
+    "color=light_gray,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_gray",
+      "y": 90
+    },
+    "color=cyan,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_cyan",
+      "y": 90
+    },
+    "color=purple,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_purple",
+      "y": 90
+    },
+    "color=blue,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_blue",
+      "y": 90
+    },
+    "color=brown,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_brown",
+      "y": 90
+    },
+    "color=green,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_green",
+      "y": 90
+    },
+    "color=red,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_red",
+      "y": 90
+    },
+    "color=black,facing=east,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_black",
+      "y": 90
+    },
+    "color=white,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_white",
+      "y": 90
+    },
+    "color=orange,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_orange",
+      "y": 90
+    },
+    "color=magenta,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_magenta",
+      "y": 90
+    },
+    "color=light_blue,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_blue",
+      "y": 90
+    },
+    "color=yellow,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_yellow",
+      "y": 90
+    },
+    "color=lime,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_lime",
+      "y": 90
+    },
+    "color=pink,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_pink",
+      "y": 90
+    },
+    "color=gray,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_gray",
+      "y": 90
+    },
+    "color=light_gray,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_gray",
+      "y": 90
+    },
+    "color=cyan,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_cyan",
+      "y": 90
+    },
+    "color=purple,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_purple",
+      "y": 90
+    },
+    "color=blue,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_blue",
+      "y": 90
+    },
+    "color=brown,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_brown",
+      "y": 90
+    },
+    "color=green,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_green",
+      "y": 90
+    },
+    "color=red,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_red",
+      "y": 90
+    },
+    "color=black,facing=east,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_black",
+      "y": 90
+    },
+    "color=white,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_white",
+      "y": 90
+    },
+    "color=orange,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_orange",
+      "y": 90
+    },
+    "color=magenta,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_magenta",
+      "y": 90
+    },
+    "color=light_blue,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_blue",
+      "y": 90
+    },
+    "color=yellow,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_yellow",
+      "y": 90
+    },
+    "color=lime,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_lime",
+      "y": 90
+    },
+    "color=pink,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_pink",
+      "y": 90
+    },
+    "color=gray,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_gray",
+      "y": 90
+    },
+    "color=light_gray,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_gray",
+      "y": 90
+    },
+    "color=cyan,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_cyan",
+      "y": 90
+    },
+    "color=purple,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_purple",
+      "y": 90
+    },
+    "color=blue,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_blue",
+      "y": 90
+    },
+    "color=brown,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_brown",
+      "y": 90
+    },
+    "color=green,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_green",
+      "y": 90
+    },
+    "color=red,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_red",
+      "y": 90
+    },
+    "color=black,facing=east,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_black",
+      "y": 90
+    },
+    "color=white,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_white",
+      "y": 90
+    },
+    "color=orange,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_orange",
+      "y": 90
+    },
+    "color=magenta,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_magenta",
+      "y": 90
+    },
+    "color=light_blue,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_blue",
+      "y": 90
+    },
+    "color=yellow,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_yellow",
+      "y": 90
+    },
+    "color=lime,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_lime",
+      "y": 90
+    },
+    "color=pink,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_pink",
+      "y": 90
+    },
+    "color=gray,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_gray",
+      "y": 90
+    },
+    "color=light_gray,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_gray",
+      "y": 90
+    },
+    "color=cyan,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_cyan",
+      "y": 90
+    },
+    "color=purple,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_purple",
+      "y": 90
+    },
+    "color=blue,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_blue",
+      "y": 90
+    },
+    "color=brown,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_brown",
+      "y": 90
+    },
+    "color=green,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_green",
+      "y": 90
+    },
+    "color=red,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_red",
+      "y": 90
+    },
+    "color=black,facing=east,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_black",
+      "y": 90
+    },
+    "color=white,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_white",
+      "y": 180
+    },
+    "color=orange,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_orange",
+      "y": 180
+    },
+    "color=magenta,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_magenta",
+      "y": 180
+    },
+    "color=light_blue,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_blue",
+      "y": 180
+    },
+    "color=yellow,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_yellow",
+      "y": 180
+    },
+    "color=lime,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_lime",
+      "y": 180
+    },
+    "color=pink,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_pink",
+      "y": 180
+    },
+    "color=gray,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_gray",
+      "y": 180
+    },
+    "color=light_gray,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_gray",
+      "y": 180
+    },
+    "color=cyan,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_cyan",
+      "y": 180
+    },
+    "color=purple,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_purple",
+      "y": 180
+    },
+    "color=blue,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_blue",
+      "y": 180
+    },
+    "color=brown,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_brown",
+      "y": 180
+    },
+    "color=green,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_green",
+      "y": 180
+    },
+    "color=red,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_red",
+      "y": 180
+    },
+    "color=black,facing=south,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_black",
+      "y": 180
+    },
+    "color=white,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_white",
+      "y": 180
+    },
+    "color=orange,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_orange",
+      "y": 180
+    },
+    "color=magenta,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_magenta",
+      "y": 180
+    },
+    "color=light_blue,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_blue",
+      "y": 180
+    },
+    "color=yellow,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_yellow",
+      "y": 180
+    },
+    "color=lime,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_lime",
+      "y": 180
+    },
+    "color=pink,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_pink",
+      "y": 180
+    },
+    "color=gray,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_gray",
+      "y": 180
+    },
+    "color=light_gray,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_gray",
+      "y": 180
+    },
+    "color=cyan,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_cyan",
+      "y": 180
+    },
+    "color=purple,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_purple",
+      "y": 180
+    },
+    "color=blue,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_blue",
+      "y": 180
+    },
+    "color=brown,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_brown",
+      "y": 180
+    },
+    "color=green,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_green",
+      "y": 180
+    },
+    "color=red,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_red",
+      "y": 180
+    },
+    "color=black,facing=south,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_black",
+      "y": 180
+    },
+    "color=white,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_white",
+      "y": 180
+    },
+    "color=orange,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_orange",
+      "y": 180
+    },
+    "color=magenta,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_magenta",
+      "y": 180
+    },
+    "color=light_blue,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_blue",
+      "y": 180
+    },
+    "color=yellow,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_yellow",
+      "y": 180
+    },
+    "color=lime,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_lime",
+      "y": 180
+    },
+    "color=pink,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_pink",
+      "y": 180
+    },
+    "color=gray,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_gray",
+      "y": 180
+    },
+    "color=light_gray,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_gray",
+      "y": 180
+    },
+    "color=cyan,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_cyan",
+      "y": 180
+    },
+    "color=purple,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_purple",
+      "y": 180
+    },
+    "color=blue,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_blue",
+      "y": 180
+    },
+    "color=brown,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_brown",
+      "y": 180
+    },
+    "color=green,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_green",
+      "y": 180
+    },
+    "color=red,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_red",
+      "y": 180
+    },
+    "color=black,facing=south,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_black",
+      "y": 180
+    },
+    "color=white,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_white",
+      "y": 180
+    },
+    "color=orange,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_orange",
+      "y": 180
+    },
+    "color=magenta,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_magenta",
+      "y": 180
+    },
+    "color=light_blue,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_blue",
+      "y": 180
+    },
+    "color=yellow,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_yellow",
+      "y": 180
+    },
+    "color=lime,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_lime",
+      "y": 180
+    },
+    "color=pink,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_pink",
+      "y": 180
+    },
+    "color=gray,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_gray",
+      "y": 180
+    },
+    "color=light_gray,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_gray",
+      "y": 180
+    },
+    "color=cyan,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_cyan",
+      "y": 180
+    },
+    "color=purple,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_purple",
+      "y": 180
+    },
+    "color=blue,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_blue",
+      "y": 180
+    },
+    "color=brown,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_brown",
+      "y": 180
+    },
+    "color=green,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_green",
+      "y": 180
+    },
+    "color=red,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_red",
+      "y": 180
+    },
+    "color=black,facing=south,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_black",
+      "y": 180
+    },
+    "color=white,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_white",
+      "y": 180
+    },
+    "color=orange,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_orange",
+      "y": 180
+    },
+    "color=magenta,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_magenta",
+      "y": 180
+    },
+    "color=light_blue,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_blue",
+      "y": 180
+    },
+    "color=yellow,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_yellow",
+      "y": 180
+    },
+    "color=lime,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_lime",
+      "y": 180
+    },
+    "color=pink,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_pink",
+      "y": 180
+    },
+    "color=gray,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_gray",
+      "y": 180
+    },
+    "color=light_gray,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_gray",
+      "y": 180
+    },
+    "color=cyan,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_cyan",
+      "y": 180
+    },
+    "color=purple,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_purple",
+      "y": 180
+    },
+    "color=blue,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_blue",
+      "y": 180
+    },
+    "color=brown,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_brown",
+      "y": 180
+    },
+    "color=green,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_green",
+      "y": 180
+    },
+    "color=red,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_red",
+      "y": 180
+    },
+    "color=black,facing=south,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_black",
+      "y": 180
+    },
+    "color=white,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_white",
+      "y": 180
+    },
+    "color=orange,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_orange",
+      "y": 180
+    },
+    "color=magenta,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_magenta",
+      "y": 180
+    },
+    "color=light_blue,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_blue",
+      "y": 180
+    },
+    "color=yellow,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_yellow",
+      "y": 180
+    },
+    "color=lime,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_lime",
+      "y": 180
+    },
+    "color=pink,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_pink",
+      "y": 180
+    },
+    "color=gray,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_gray",
+      "y": 180
+    },
+    "color=light_gray,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_gray",
+      "y": 180
+    },
+    "color=cyan,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_cyan",
+      "y": 180
+    },
+    "color=purple,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_purple",
+      "y": 180
+    },
+    "color=blue,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_blue",
+      "y": 180
+    },
+    "color=brown,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_brown",
+      "y": 180
+    },
+    "color=green,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_green",
+      "y": 180
+    },
+    "color=red,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_red",
+      "y": 180
+    },
+    "color=black,facing=south,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_black",
+      "y": 180
+    },
+    "color=white,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_white",
+      "y": 270
+    },
+    "color=orange,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_orange",
+      "y": 270
+    },
+    "color=magenta,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_magenta",
+      "y": 270
+    },
+    "color=light_blue,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_blue",
+      "y": 270
+    },
+    "color=yellow,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_yellow",
+      "y": 270
+    },
+    "color=lime,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_lime",
+      "y": 270
+    },
+    "color=pink,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_pink",
+      "y": 270
+    },
+    "color=gray,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_gray",
+      "y": 270
+    },
+    "color=light_gray,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_light_gray",
+      "y": 270
+    },
+    "color=cyan,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_cyan",
+      "y": 270
+    },
+    "color=purple,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_purple",
+      "y": 270
+    },
+    "color=blue,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_blue",
+      "y": 270
+    },
+    "color=brown,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_brown",
+      "y": 270
+    },
+    "color=green,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_green",
+      "y": 270
+    },
+    "color=red,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_red",
+      "y": 270
+    },
+    "color=black,facing=west,pattern=straight": {
+      "model": "warehousemod:block/marking/straight_black",
+      "y": 270
+    },
+    "color=white,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_white",
+      "y": 270
+    },
+    "color=orange,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_orange",
+      "y": 270
+    },
+    "color=magenta,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_magenta",
+      "y": 270
+    },
+    "color=light_blue,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_blue",
+      "y": 270
+    },
+    "color=yellow,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_yellow",
+      "y": 270
+    },
+    "color=lime,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_lime",
+      "y": 270
+    },
+    "color=pink,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_pink",
+      "y": 270
+    },
+    "color=gray,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_gray",
+      "y": 270
+    },
+    "color=light_gray,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_light_gray",
+      "y": 270
+    },
+    "color=cyan,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_cyan",
+      "y": 270
+    },
+    "color=purple,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_purple",
+      "y": 270
+    },
+    "color=blue,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_blue",
+      "y": 270
+    },
+    "color=brown,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_brown",
+      "y": 270
+    },
+    "color=green,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_green",
+      "y": 270
+    },
+    "color=red,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_red",
+      "y": 270
+    },
+    "color=black,facing=west,pattern=corner": {
+      "model": "warehousemod:block/marking/corner_black",
+      "y": 270
+    },
+    "color=white,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_white",
+      "y": 270
+    },
+    "color=orange,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_orange",
+      "y": 270
+    },
+    "color=magenta,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_magenta",
+      "y": 270
+    },
+    "color=light_blue,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_blue",
+      "y": 270
+    },
+    "color=yellow,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_yellow",
+      "y": 270
+    },
+    "color=lime,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_lime",
+      "y": 270
+    },
+    "color=pink,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_pink",
+      "y": 270
+    },
+    "color=gray,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_gray",
+      "y": 270
+    },
+    "color=light_gray,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_light_gray",
+      "y": 270
+    },
+    "color=cyan,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_cyan",
+      "y": 270
+    },
+    "color=purple,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_purple",
+      "y": 270
+    },
+    "color=blue,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_blue",
+      "y": 270
+    },
+    "color=brown,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_brown",
+      "y": 270
+    },
+    "color=green,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_green",
+      "y": 270
+    },
+    "color=red,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_red",
+      "y": 270
+    },
+    "color=black,facing=west,pattern=junction": {
+      "model": "warehousemod:block/marking/junction_black",
+      "y": 270
+    },
+    "color=white,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_white",
+      "y": 270
+    },
+    "color=orange,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_orange",
+      "y": 270
+    },
+    "color=magenta,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_magenta",
+      "y": 270
+    },
+    "color=light_blue,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_blue",
+      "y": 270
+    },
+    "color=yellow,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_yellow",
+      "y": 270
+    },
+    "color=lime,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_lime",
+      "y": 270
+    },
+    "color=pink,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_pink",
+      "y": 270
+    },
+    "color=gray,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_gray",
+      "y": 270
+    },
+    "color=light_gray,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_light_gray",
+      "y": 270
+    },
+    "color=cyan,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_cyan",
+      "y": 270
+    },
+    "color=purple,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_purple",
+      "y": 270
+    },
+    "color=blue,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_blue",
+      "y": 270
+    },
+    "color=brown,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_brown",
+      "y": 270
+    },
+    "color=green,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_green",
+      "y": 270
+    },
+    "color=red,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_red",
+      "y": 270
+    },
+    "color=black,facing=west,pattern=arrow": {
+      "model": "warehousemod:block/marking/arrow_black",
+      "y": 270
+    },
+    "color=white,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_white",
+      "y": 270
+    },
+    "color=orange,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_orange",
+      "y": 270
+    },
+    "color=magenta,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_magenta",
+      "y": 270
+    },
+    "color=light_blue,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_blue",
+      "y": 270
+    },
+    "color=yellow,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_yellow",
+      "y": 270
+    },
+    "color=lime,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_lime",
+      "y": 270
+    },
+    "color=pink,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_pink",
+      "y": 270
+    },
+    "color=gray,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_gray",
+      "y": 270
+    },
+    "color=light_gray,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_light_gray",
+      "y": 270
+    },
+    "color=cyan,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_cyan",
+      "y": 270
+    },
+    "color=purple,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_purple",
+      "y": 270
+    },
+    "color=blue,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_blue",
+      "y": 270
+    },
+    "color=brown,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_brown",
+      "y": 270
+    },
+    "color=green,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_green",
+      "y": 270
+    },
+    "color=red,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_red",
+      "y": 270
+    },
+    "color=black,facing=west,pattern=crosswalk": {
+      "model": "warehousemod:block/marking/crosswalk_black",
+      "y": 270
+    },
+    "color=white,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_white",
+      "y": 270
+    },
+    "color=orange,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_orange",
+      "y": 270
+    },
+    "color=magenta,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_magenta",
+      "y": 270
+    },
+    "color=light_blue,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_blue",
+      "y": 270
+    },
+    "color=yellow,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_yellow",
+      "y": 270
+    },
+    "color=lime,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_lime",
+      "y": 270
+    },
+    "color=pink,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_pink",
+      "y": 270
+    },
+    "color=gray,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_gray",
+      "y": 270
+    },
+    "color=light_gray,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_light_gray",
+      "y": 270
+    },
+    "color=cyan,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_cyan",
+      "y": 270
+    },
+    "color=purple,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_purple",
+      "y": 270
+    },
+    "color=blue,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_blue",
+      "y": 270
+    },
+    "color=brown,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_brown",
+      "y": 270
+    },
+    "color=green,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_green",
+      "y": 270
+    },
+    "color=red,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_red",
+      "y": 270
+    },
+    "color=black,facing=west,pattern=hazard": {
+      "model": "warehousemod:block/marking/hazard_black",
+      "y": 270
+    }
+  }
+}

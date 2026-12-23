@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "warehousemod:crate",
+    "count": 1
+  },
+  "pattern": [
+    "P P",
+    "P P"
+  ],
+  "key": {
+    "P": "#minecraft:planks"
+  }
+}

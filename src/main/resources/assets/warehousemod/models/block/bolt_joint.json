@@ -1,0 +1,73 @@
+{
+  "textures": {
+    "particle": "warehousemod:block/steel",
+    "surface": "warehousemod:block/steel",
+    "bolts": "warehousemod:block/deck"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        11,
+        5
+      ],
+      "to": [
+        11,
+        16,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#surface"
+        },
+        "down": {
+          "texture": "#surface"
+        },
+        "north": {
+          "texture": "#surface"
+        },
+        "east": {
+          "texture": "#surface"
+        },
+        "south": {
+          "texture": "#surface"
+        },
+        "west": {
+          "texture": "#surface"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        12,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bolts"
+        },
+        "down": {
+          "texture": "#bolts"
+        },
+        "north": {
+          "texture": "#bolts"
+        },
+        "east": {
+          "texture": "#bolts"
+        },
+        "south": {
+          "texture": "#bolts"
+        },
+        "west": {
+          "texture": "#bolts"
+        }
+      }
+    }
+  ]
+}

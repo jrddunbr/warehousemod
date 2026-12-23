@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:mezzanine_deck",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:wall_panel",
+    "#minecraft:planks",
+    "#minecraft:planks"
+  ]
+}

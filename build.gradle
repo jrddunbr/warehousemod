@@ -1,0 +1,43 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version "${modDevVersion}"
+}
+
+group = 'org.ja4.warehousemod'
+version = '0.1.0'
+base.archivesName = "warehousemod-${minecraftVersion}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets {
+    gameTest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = neoForgeVersion
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file("run/game-test-${minecraftVersion}")
+        }
+    }
+    mods {
+        warehousemod {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+}
+
+processResources {
+    def replacements = [modVersion: version, minecraftVersion: minecraftVersion, neoForgeVersion: neoForgeVersion]
+    inputs.properties replacements
+    filesMatching('META-INF/neoforge.mods.toml') { expand replacements }
+}

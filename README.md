@@ -1,0 +1,38 @@
+# Warehouse Mod
+
+Warehouse Mod adds modular steel warehouses, pallet handling, and powered freight equipment to Minecraft. It runs on NeoForge with Java 25 and includes a survival recipe book and a craftable Warehouse Building Guide.
+
+| Branch | Minecraft | NeoForge |
+| --- | --- | --- |
+| `neoforge-26.3` | 26.3 | 26.3.0.115 |
+| `neoforge-26.4` | 26.4 | 26.4.0.34-beta |
+
+Run `./gradlew build` to create the mod JAR under `build/libs`, `./gradlew runClient` for a development client, or `./gradlew build runGameTestServer` to run the in-world tests.
+
+## Build a warehouse
+
+1. Craft **Steel I-Beams**, **Thin Steel Sheets**, **Steel Bolts**, and a **Wrench**. One iron ingot makes eight sheets. Each sheet can be turned into two bolts.
+2. Make a five-by-five ring of I-beams with a three-by-three opening. Right-click near the joint between beam blocks with a wrench and bolts in your inventory. Adjacent bays can reuse a finished edge. Sneak-wrench a joint to undo it.
+3. Hold a prefabricated panel kit and click a rim beam toward its opening. Wall, window, door surround, and roll-up door kits are vertical. Roof panels and mezzanine decks are horizontal. Install a separately crafted vanilla door in a personnel surround.
+4. Craft floor markings from paper and dye. Look away from blocks and sneak-use the stack to choose its pattern. Placement follows your facing. Use a wrench to rotate a placed marking or sneak-wrench to change its pattern. Use dye directly on a marking to recolor it.
+
+For a **receiving shed**, use a two-by-two bay footprint. The front gets one roll-up door and one wall, one side gets a personnel door, and the rear gets a window for daylight. Allocate a staging bay inside the roll-up door and mark a pedestrian route along the wall. Four roof panels cover the shed. Build solid level flooring to both sides of the door sill.
+
+For a **two-story distribution warehouse**, repeat the perimeter one level higher. Put three mezzanine decks in the middle frame and reserve the fourth opening for the freight elevator. Put pallet racks along one wall, leaving a clear aisle to approach shelves straight on. Extend the lobby floor flush with the elevator platform at every stop. A wall bay is four blocks tall from one shared sill to the next.
+
+## Store and move goods
+
+Place a pallet and use a **Pallet Crate** or **Bundle Straps** on it. Crates have nine slots for mixed goods. Bundles accept four stacks of one item from the `warehousemod:bulk_materials` tag. Open a package while it is staged on the floor or a rack. Sneak-wrench an empty package to detach it.
+
+Place the three-level rack kit against a sturdy floor with five blocks of clearance. Each rack has one pallet slot at 0, 2, and 4 blocks above its base. A pallet jack can serve floor pallets and bottom shelves. A forklift can serve all three levels. Face the forks toward the shelf and stop before transferring. A loaded pallet keeps its package and contents when handled, picked up after dismantling, or reloaded from a save.
+
+Right-click equipment to mount it. Use **W/S** to drive and **A/D** to steer. **R/F** raise and lower the forks or basket. **G** transfers a pallet. Drive with the forks or basket stowed. Compact and tall scissor lifts rise three and six blocks respectively. Sneak-right-click equipment for its charge, or use a wrench while sneaking to pack a stowed, unoccupied, unloaded vehicle.
+
+## Power and freight elevator
+
+- Feed furnace fuel to the generator and place a charging dock beside it. Park powered equipment close to the dock and dismount to charge. The generator supplies 40 FE/t and the dock can deliver up to 100 FE/t from its buffer. Other Forge Energy sources can supply the dock, roll-up door, or elevator.
+- Feed a roll-up door at the lowest corner of the insert. Right-click the door or use a redstone signal. Each transition uses 100 FE. The door waits for a clear opening before closing.
+- Face the elevator controller into a clear 3×3 shaft, with its top flush with the bottom lobby floor. Leave three clear blocks above the deck at every stop. Call stations face the same direction, sit two blocks to the left of the controller, and are one block above their lobby floor. Link the bottom station first by using a wrench on the controller and then on the station. Link one to three additional stations, at least three blocks apart, within a 24-block rise.
+- Use a call station to summon the lift. Right-click the deck to go to the next landing, or sneak-right-click to go down. Drivers can also use **R/F**. Park the equipment and its load entirely on the platform before departing.
+
+The Python script at `tools/generate_resources.py` regenerates the checked-in recipes, textures, and models using the standard library.

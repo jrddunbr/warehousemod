@@ -1,0 +1,122 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warehousemod:marking_straight",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "warehousemod:floor_marking",
+            "state": {
+              "pattern": "straight"
+            }
+          },
+          "modifier": {
+            "type": "minecraft:copy_state",
+            "block": "warehousemod:floor_marking",
+            "properties": [
+              "color"
+            ]
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warehousemod:marking_corner",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "warehousemod:floor_marking",
+            "state": {
+              "pattern": "corner"
+            }
+          },
+          "modifier": {
+            "type": "minecraft:copy_state",
+            "block": "warehousemod:floor_marking",
+            "properties": [
+              "color"
+            ]
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warehousemod:marking_junction",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "warehousemod:floor_marking",
+            "state": {
+              "pattern": "junction"
+            }
+          },
+          "modifier": {
+            "type": "minecraft:copy_state",
+            "block": "warehousemod:floor_marking",
+            "properties": [
+              "color"
+            ]
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warehousemod:marking_arrow",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "warehousemod:floor_marking",
+            "state": {
+              "pattern": "arrow"
+            }
+          },
+          "modifier": {
+            "type": "minecraft:copy_state",
+            "block": "warehousemod:floor_marking",
+            "properties": [
+              "color"
+            ]
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warehousemod:marking_crosswalk",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "warehousemod:floor_marking",
+            "state": {
+              "pattern": "crosswalk"
+            }
+          },
+          "modifier": {
+            "type": "minecraft:copy_state",
+            "block": "warehousemod:floor_marking",
+            "properties": [
+              "color"
+            ]
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warehousemod:marking_hazard",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "warehousemod:floor_marking",
+            "state": {
+              "pattern": "hazard"
+            }
+          },
+          "modifier": {
+            "type": "minecraft:copy_state",
+            "block": "warehousemod:floor_marking",
+            "properties": [
+              "color"
+            ]
+          }
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "warehousemod:blocks/floor_marking"
+}

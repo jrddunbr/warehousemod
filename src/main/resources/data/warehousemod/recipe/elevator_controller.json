@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:elevator_controller",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:motor",
+    "minecraft:piston",
+    "minecraft:piston",
+    "warehousemod:mezzanine_deck"
+  ]
+}

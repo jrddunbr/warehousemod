@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:warehouse_guide",
+    "count": 1
+  },
+  "ingredients": [
+    "minecraft:book",
+    "warehousemod:steel_sheet",
+    "minecraft:paper"
+  ]
+}

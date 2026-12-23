@@ -1,0 +1,105 @@
+{
+  "textures": {
+    "particle": "warehousemod:block/bundle",
+    "surface": "warehousemod:block/bundle",
+    "straps": "warehousemod:block/strap"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        2,
+        2
+      ],
+      "to": [
+        15,
+        10,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#surface"
+        },
+        "down": {
+          "texture": "#surface"
+        },
+        "north": {
+          "texture": "#surface"
+        },
+        "east": {
+          "texture": "#surface"
+        },
+        "south": {
+          "texture": "#surface"
+        },
+        "west": {
+          "texture": "#surface"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        2,
+        1.9
+      ],
+      "to": [
+        5,
+        10.2,
+        14.1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#straps"
+        },
+        "down": {
+          "texture": "#straps"
+        },
+        "north": {
+          "texture": "#straps"
+        },
+        "east": {
+          "texture": "#straps"
+        },
+        "south": {
+          "texture": "#straps"
+        },
+        "west": {
+          "texture": "#straps"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        2,
+        1.9
+      ],
+      "to": [
+        12,
+        10.2,
+        14.1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#straps"
+        },
+        "down": {
+          "texture": "#straps"
+        },
+        "north": {
+          "texture": "#straps"
+        },
+        "east": {
+          "texture": "#straps"
+        },
+        "south": {
+          "texture": "#straps"
+        },
+        "west": {
+          "texture": "#straps"
+        }
+      }
+    }
+  ]
+}

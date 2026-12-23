@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:personnel_surround",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:wall_panel"
+  ]
+}

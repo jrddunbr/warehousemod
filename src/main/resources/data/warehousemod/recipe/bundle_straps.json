@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:bundle_straps",
+    "count": 2
+  },
+  "ingredients": [
+    "minecraft:string",
+    "minecraft:string"
+  ]
+}

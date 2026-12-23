@@ -1,0 +1,28 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "load": "empty|crate|bundle"
+      },
+      "apply": {
+        "model": "warehousemod:block/pallet"
+      }
+    },
+    {
+      "when": {
+        "load": "crate"
+      },
+      "apply": {
+        "model": "warehousemod:block/loaded_crate"
+      }
+    },
+    {
+      "when": {
+        "load": "bundle"
+      },
+      "apply": {
+        "model": "warehousemod:block/loaded_bundle"
+      }
+    }
+  ]
+}

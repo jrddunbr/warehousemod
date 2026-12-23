@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:steel_sheet",
+    "count": 8
+  },
+  "ingredients": [
+    "minecraft:iron_ingot"
+  ]
+}

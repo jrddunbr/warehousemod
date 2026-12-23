@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:charging_dock",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:motor",
+    "warehousemod:steel_sheet",
+    "warehousemod:steel_sheet"
+  ]
+}

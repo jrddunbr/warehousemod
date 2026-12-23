@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:rack",
+    "count": 1
+  },
+  "ingredients": [
+    "warehousemod:i_beam",
+    "warehousemod:i_beam",
+    "#minecraft:planks",
+    "#minecraft:planks"
+  ]
+}

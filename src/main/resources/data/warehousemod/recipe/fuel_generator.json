@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:fuel_generator",
+    "count": 1
+  },
+  "ingredients": [
+    "minecraft:furnace",
+    "warehousemod:motor",
+    "warehousemod:steel_sheet",
+    "warehousemod:steel_sheet"
+  ]
+}

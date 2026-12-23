@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "warehousemod:roof_panel",
+    "count": 2
+  },
+  "pattern": [
+    "SSS",
+    " S "
+  ],
+  "key": {
+    "S": "warehousemod:steel_sheet"
+  }
+}

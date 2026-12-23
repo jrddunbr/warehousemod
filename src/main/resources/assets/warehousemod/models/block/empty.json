@@ -1,0 +1,7 @@
+{
+  "textures": {
+    "particle": "warehousemod:block/empty",
+    "surface": "warehousemod:block/empty"
+  },
+  "elements": []
+}

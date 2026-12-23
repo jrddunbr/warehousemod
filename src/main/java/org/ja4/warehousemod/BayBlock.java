@@ -1,0 +1,337 @@
+package org.ja4.warehousemod;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+final class BayBlock extends Block implements EntityBlock {
+    static final EnumProperty<Kind> KIND = EnumProperty.create("panel", Kind.class);
+    static final IntegerProperty ROW = IntegerProperty.create("row", 0, 2);
+    static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, 2);
+
+    enum Kind implements StringRepresentable {
+        WALL("wall_panel", false), WINDOW("window_panel", false), PERSONNEL("personnel_surround", false),
+        DOOR("roll_up_door", false), ROOF("roof_panel", true), DECK("mezzanine_deck", true);
+
+        final String id;
+        final boolean horizontal;
+        Kind(String id, boolean horizontal) { this.id = id; this.horizontal = horizontal; }
+        @Override public String getSerializedName() { return id; }
+        ItemStack kit() { return new ItemStack(WarehouseMod.catalogItem(id)); }
+    }
+
+    BayBlock(Properties properties) {
+        super(properties.noLootTable().pushReaction(PushReaction.IMMOVEABLE));
+        registerDefaultState(defaultBlockState().setValue(KIND, Kind.WALL)
+            .setValue(BlockStateProperties.AXIS, Direction.Axis.Z).setValue(BlockStateProperties.OPEN, false)
+            .setValue(ROW, 0).setValue(COLUMN, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(KIND, BlockStateProperties.AXIS, BlockStateProperties.OPEN, ROW, COLUMN);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Part(pos, state); }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level instanceof ServerLevel && type == WarehouseMod.BAY_ENTITY.get()
+            ? (world, pos, block, entity) -> ((Part) entity).tick((ServerLevel) world) : null;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        Kind kind = state.getValue(KIND);
+        if (kind == Kind.DECK) return Shapes.block();
+        if (kind == Kind.DOOR && state.getValue(BlockStateProperties.OPEN)) {
+            if (state.getValue(ROW) < 2) return Shapes.empty();
+            return state.getValue(BlockStateProperties.AXIS) == Direction.Axis.X
+                ? box(6, 13, 0, 10, 16, 16) : box(0, 13, 6, 16, 16, 10);
+        }
+        return switch (state.getValue(BlockStateProperties.AXIS)) {
+            case X -> box(7, 0, 0, 9, 16, 16);
+            case Z -> box(0, 0, 7, 16, 16, 9);
+            case Y -> box(0, 13, 0, 16, 16, 16);
+        };
+    }
+
+    @Override
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean data) {
+        return state.getValue(KIND).kit();
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(KIND) != Kind.DOOR) return InteractionResult.PASS;
+        if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Part part) {
+            Part owner = part.owner(server);
+            if (owner != null && !owner.toggle(server, !owner.open())) {
+                WarehouseMod.overlay(player, Component.translatable("message.warehousemod.door_unavailable"));
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (player.isCreative() && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Part part) {
+            Part owner = part.owner(server);
+            if (owner != null) owner.dismantle(server, pos, false);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    static void frameChanged(ServerLevel level, BlockPos beam) {
+        for (BlockPos candidate : BlockPos.betweenClosed(beam.offset(-3, -3, -3), beam.offset(3, 3, 3))) {
+            if (level.isLoaded(candidate) && level.getBlockEntity(candidate) instanceof Part part
+                && part.isOwner() && part.geometry().perimeter().contains(beam)) part.validate(level);
+        }
+    }
+
+    record Geometry(BlockPos anchor, Direction.Axis normal) {
+        Direction across() { return normal == Direction.Axis.X ? Direction.SOUTH : Direction.EAST; }
+        Direction up() { return normal == Direction.Axis.Y ? Direction.SOUTH : Direction.UP; }
+        BlockPos cell(int column, int row) { return anchor.relative(across(), column).relative(up(), row); }
+
+        List<BlockPos> perimeter() {
+            List<BlockPos> result = new ArrayList<>(16);
+            for (int index = -1; index <= 2; index++) result.add(cell(index, -1));
+            for (int index = -1; index <= 2; index++) result.add(cell(3, index));
+            for (int index = 3; index >= 0; index--) result.add(cell(index, 3));
+            for (int index = 3; index >= 0; index--) result.add(cell(-1, index));
+            return result;
+        }
+
+        List<BlockPos> cells(Kind kind) {
+            List<BlockPos> result = new ArrayList<>(9);
+            for (int row = 0; row < 3; row++) {
+                for (int column = 0; column < 3; column++) {
+                    if (kind != Kind.PERSONNEL || column != 1 || row == 2) result.add(cell(column, row));
+                }
+            }
+            return result;
+        }
+
+        boolean completeFrame(Level level, List<BlockPos> frame) {
+            for (int index = 0; index < frame.size(); index++) {
+                BlockPos from = frame.get(index);
+                BlockPos to = frame.get((index + 1) % frame.size());
+                Direction dir = Direction.getApproximateNearest(to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ());
+                if (!BeamBlock.connects(level.getBlockState(from), dir)
+                    || !BeamBlock.connects(level.getBlockState(to), dir.getOpposite())) return false;
+            }
+            return true;
+        }
+    }
+
+    static final class Kit extends Item {
+        private final Kind kind;
+        Kit(Properties properties, Kind kind) { super(properties); this.kind = kind; }
+
+        @Override
+        public InteractionResult useOn(UseOnContext context) {
+            Level level = context.getLevel();
+            BlockPos beam = context.getClickedPos();
+            if (!level.getBlockState(beam).is(WarehouseMod.BEAM.get())) return InteractionResult.PASS;
+            Player player = context.getPlayer();
+            if (level.isClientSide()) return InteractionResult.SUCCESS;
+            if (!(level instanceof ServerLevel server) || player == null) return InteractionResult.FAIL;
+            List<Geometry> candidates = new ArrayList<>();
+            for (Direction.Axis axis : Direction.Axis.values()) {
+                if (kind.horizontal != (axis == Direction.Axis.Y)) continue;
+                Geometry origin = new Geometry(beam, axis);
+                for (BlockPos edge : origin.perimeter()) {
+                    Geometry geometry = new Geometry(beam.offset(beam.subtract(edge)), axis);
+                    List<BlockPos> frame = geometry.perimeter();
+                    if (frame.stream().allMatch(level::isLoaded) && geometry.completeFrame(level, frame)) candidates.add(geometry);
+                }
+            }
+            Vec3 click = context.getClickLocation().add(Vec3.atLowerCornerOf(context.getClickedFace().getUnitVec3i()).scale(0.75));
+            candidates.sort(Comparator.comparingDouble(bay -> click.distanceToSqr(Vec3.atCenterOf(bay.cell(1, 1)))));
+            for (Geometry bay : candidates) {
+                if (!canPlace(server, player, context, bay)) continue;
+                place(server, bay);
+                context.getItemInHand().consume(1, player);
+                return InteractionResult.SUCCESS;
+            }
+            WarehouseMod.overlay(player, Component.translatable("message.warehousemod.needs_bay"));
+            return InteractionResult.FAIL;
+        }
+
+        private boolean canPlace(ServerLevel level, Player player, UseOnContext context, Geometry bay) {
+            for (BlockPos cell : bay.cells(kind)) {
+                if (!level.isLoaded(cell) || !level.getWorldBorder().isWithinBounds(cell)
+                    || !level.getBlockState(cell).canBeReplaced()
+                    || !player.mayUseItemAt(cell, context.getClickedFace(), context.getItemInHand())
+                    || !player.mayInteract(level, cell)
+                    || !level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(cell), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty()) return false;
+            }
+            return true;
+        }
+
+        private void place(ServerLevel level, Geometry bay) {
+            UUID assembly = UUID.randomUUID();
+            BlockState base = WarehouseMod.BAY.get().defaultBlockState().setValue(KIND, kind)
+                .setValue(BlockStateProperties.AXIS, bay.normal());
+            for (int row = 0; row < 3; row++) {
+                for (int column = 0; column < 3; column++) {
+                    if (kind == Kind.PERSONNEL && column == 1 && row < 2) continue;
+                    BlockPos cell = bay.cell(column, row);
+                    level.setBlock(cell, base.setValue(COLUMN, column).setValue(ROW, row), UPDATE_CLIENTS);
+                    if (level.getBlockEntity(cell) instanceof Part part) {
+                        part.anchor = bay.anchor();
+                        part.assembly = assembly;
+                        part.setChanged();
+                    }
+                }
+            }
+        }
+    }
+
+    static final class Part extends BlockEntity {
+        private BlockPos anchor;
+        private UUID assembly;
+        private boolean dismantling;
+        private boolean powered;
+        private final PowerBuffer energy = new PowerBuffer(this, 2000, false);
+
+        Part(BlockPos pos, BlockState state) { super(WarehouseMod.BAY_ENTITY.get(), pos, state); }
+        boolean isOwner() { return assembly != null && worldPosition.equals(anchor); }
+        Kind kind() { return getBlockState().getValue(KIND); }
+        Geometry geometry() { return new Geometry(worldPosition, getBlockState().getValue(BlockStateProperties.AXIS)); }
+        boolean open() { return getBlockState().getValue(BlockStateProperties.OPEN); }
+        PowerBuffer powerPort() { return isOwner() && kind() == Kind.DOOR ? energy : null; }
+
+        Part owner(ServerLevel level) {
+            if (anchor != null && assembly != null && level.isLoaded(anchor) && level.getBlockEntity(anchor) instanceof Part other
+                && other.isOwner() && assembly.equals(other.assembly)) return other;
+            return null;
+        }
+
+        void tick(ServerLevel level) {
+            if (Math.floorMod(level.getGameTime() + worldPosition.asLong(), 10) != 0) return;
+            if (!isOwner()) {
+                if (anchor == null || level.isLoaded(anchor) && owner(level) == null) clear(level, worldPosition);
+                return;
+            }
+            if (!validate(level) || kind() != Kind.DOOR) return;
+            boolean signal = geometry().cells(kind()).stream().anyMatch(level::hasNeighborSignal);
+            if (signal != powered) {
+                boolean opening = signal;
+                if (open() == opening || toggle(level, opening)) {
+                    powered = signal;
+                    setChanged();
+                }
+            }
+        }
+
+        boolean validate(ServerLevel level) {
+            if (dismantling) return false;
+            Geometry bay = geometry();
+            List<BlockPos> frame = bay.perimeter();
+            List<BlockPos> cells = bay.cells(kind());
+            if (frame.stream().anyMatch(pos -> !level.isLoaded(pos)) || cells.stream().anyMatch(pos -> !level.isLoaded(pos))) return false;
+            if (!bay.completeFrame(level, frame) || cells.stream().anyMatch(pos -> !owns(level, pos))) {
+                dismantle(level, null, level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS));
+                return false;
+            }
+            return true;
+        }
+
+        boolean owns(ServerLevel level, BlockPos pos) {
+            return level.getBlockEntity(pos) instanceof Part part && assembly.equals(part.assembly);
+        }
+
+        boolean toggle(ServerLevel level, boolean opening) {
+            if (!validate(level)) return false;
+            Geometry bay = geometry();
+            List<BlockPos> cells = bay.cells(kind());
+            if (!opening && cells.stream().anyMatch(pos -> !level.getEntities((net.minecraft.world.entity.Entity) null,
+                new AABB(pos), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty())) return false;
+            if (!energy.spend(100)) return false;
+            for (BlockPos pos : cells) {
+                level.setBlock(pos, level.getBlockState(pos).setValue(BlockStateProperties.OPEN, opening), UPDATE_ALL);
+            }
+            return true;
+        }
+
+        void dismantle(ServerLevel level, BlockPos removed, boolean drop) {
+            if (dismantling) return;
+            dismantling = true;
+            if (drop) popResource(level, worldPosition, kind().kit());
+            for (BlockPos pos : geometry().cells(kind())) {
+                if (!pos.equals(removed) && level.isLoaded(pos) && owns(level, pos)) clear(level, pos);
+            }
+        }
+
+        private static void clear(ServerLevel level, BlockPos pos) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+        }
+
+        @Override
+        public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+            if (!(level instanceof ServerLevel server)) return;
+            Part owner = owner(server);
+            if (owner != null) {
+                owner.dismantle(server, pos, server.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS));
+            }
+        }
+
+        @Override
+        protected void saveAdditional(ValueOutput output) {
+            super.saveAdditional(output);
+            if (assembly != null) {
+                output.store("Anchor", BlockPos.CODEC, anchor);
+                output.store("Assembly", UUIDUtil.CODEC, assembly);
+            }
+            output.putInt("Energy", energy.getAmountAsInt());
+            output.putBoolean("Powered", powered);
+        }
+
+        @Override
+        protected void loadAdditional(ValueInput input) {
+            super.loadAdditional(input);
+            anchor = input.read("Anchor", BlockPos.CODEC).orElse(null);
+            assembly = input.read("Assembly", UUIDUtil.CODEC).orElse(null);
+            energy.restore(input.getIntOr("Energy", 0));
+            powered = input.getBooleanOr("Powered", false);
+        }
+    }
+}
