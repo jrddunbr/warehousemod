@@ -807,9 +807,13 @@ final class WarehouseGameTests {
         level.setBlockAndUpdate(frameSide.east(), WarehouseMod.GENERATOR.get().defaultBlockState());
         machine(level, frameSide.east()).energy.restore(1000);
 
-        BlockPos bottomStation = lobby.east(2).above();
+        BlockPos westStation = center.west(2);
+        test.assertTrue(place(player, new ItemStack(WarehouseMod.STATION.asItem()), westStation.below(), Direction.UP).consumesAction()
+            && base.equals(machine(level, westStation).controller), "A call station automatically links beside the west side wall");
+        level.destroyBlock(westStation, false);
+        BlockPos bottomStation = center.east(2);
         test.assertTrue(place(player, new ItemStack(WarehouseMod.STATION.asItem()), bottomStation.below(), Direction.UP).consumesAction()
-            && base.equals(machine(level, bottomStation).controller), "A hall station links regardless of its orientation");
+            && base.equals(machine(level, bottomStation).controller), "A call station automatically links beside the east side wall");
         BlockPos bottomGate = center.north();
         BlockPos topGate = center.south().above(4);
         test.assertTrue(level.getBlockState(bottomGate).getValue(BlockStateProperties.OPEN), "The parked elevator opens to the lower lobby");

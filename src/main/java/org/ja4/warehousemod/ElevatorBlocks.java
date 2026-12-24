@@ -637,7 +637,7 @@ final class ElevatorBlocks {
             int depth = depth(pos);
             int side = Math.abs(side(pos));
             if (compact()) return side <= 4 && (depth >= -3 && depth < 0 || depth > 2 && depth <= 5
-                || side >= 2 && (depth == 0 || depth == 2));
+                || side >= 2 && depth >= 0 && depth <= 2);
             return side <= 2 && (depth >= -2 && depth < 0 || depth > 4 && depth <= 6
                 || side == 2 && (depth == 0 || depth == 4));
         }

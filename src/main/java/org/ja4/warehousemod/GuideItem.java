@@ -68,7 +68,7 @@ final class GuideItem extends Item {
         """
         FREIGHT ELEVATOR
 
-        Use a Frame Kit on the center of a clear 3 × 3 floor. Stack kits to extend it. Power any frame block. Leave three-wide landings with three clear blocks above, and put call stations beside the gates.
+        Use a Frame Kit on the center of a clear 3 × 3 floor. Stack kits to extend it. Power any frame block. Leave three-wide landings with three clear blocks above, and put call stations beside either side wall at landing height.
 
         Right-click a landing to call. On the deck, right-click it for floor controls. Drivers use R/F.
         """);
