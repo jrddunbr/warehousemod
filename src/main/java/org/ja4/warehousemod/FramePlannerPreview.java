@@ -18,13 +18,18 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 final class FramePlannerPreview {
     private static final ContextKey<Preview> PREVIEW = new ContextKey<>(WarehouseMod.id("frame_planner_preview"));
 
-    private record Preview(BayBlock.Geometry bay, int color) {
+    private record Preview(BayBlock.Geometry bay, boolean grounded, int color) {
         void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera) {
-            Vec3 a = Vec3.atCenterOf(bay.cell(-1, -1)).subtract(camera);
-            Vec3 b = Vec3.atCenterOf(bay.cell(3, -1)).subtract(camera);
+            int lowerRow = grounded ? 0 : -1;
+            Vec3 a = Vec3.atCenterOf(bay.cell(-1, lowerRow)).subtract(camera);
+            Vec3 b = Vec3.atCenterOf(bay.cell(3, lowerRow)).subtract(camera);
+            if (grounded) {
+                a = a.add(0, -0.5, 0);
+                b = b.add(0, -0.5, 0);
+            }
             Vec3 c = Vec3.atCenterOf(bay.cell(3, 3)).subtract(camera);
             Vec3 d = Vec3.atCenterOf(bay.cell(-1, 3)).subtract(camera);
-            line(pose, buffer, a, b);
+            if (!grounded) line(pose, buffer, a, b);
             line(pose, buffer, b, c);
             line(pose, buffer, c, d);
             line(pose, buffer, d, a);
@@ -53,13 +58,14 @@ final class FramePlannerPreview {
         var level = event.getLevel();
         var kit = player.getOffhandItem().getItem() instanceof BayBlock.Kit panel ? panel : null;
         var bay = FramePlanner.target(level, hit.getBlockPos(), hit.getDirection(), player.getDirection(), planner, kit);
-        boolean blocked = bay.perimeter().stream().anyMatch(pos -> level.isOutsideBuildHeight(pos)
+        boolean grounded = bay.grounded(level);
+        boolean blocked = bay.frame(grounded).stream().anyMatch(pos -> level.isOutsideBuildHeight(pos)
             || !level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)
             || !level.getBlockState(pos).is(WarehouseMod.BEAM.get()) && !level.getBlockState(pos).canBeReplaced());
         if (!blocked && kit != null) {
             blocked = bay.cells(kit.kind()).stream().anyMatch(pos -> !level.getBlockState(pos).canBeReplaced());
         }
-        event.getRenderState().setRenderData(PREVIEW, new Preview(bay, blocked ? 0xfffa605e : 0xff55ddff));
+        event.getRenderState().setRenderData(PREVIEW, new Preview(bay, grounded, blocked ? 0xfffa605e : 0xff55ddff));
     }
 
     @SubscribeEvent

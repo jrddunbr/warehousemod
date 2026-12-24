@@ -46,7 +46,8 @@ final class BayBlock extends Block implements EntityBlock {
 
     enum Kind implements StringRepresentable {
         WALL("wall_panel", false), WINDOW("window_panel", false), PERSONNEL("personnel_surround", false),
-        DOOR("roll_up_door", false), ROOF("roof_panel", true), DECK("mezzanine_deck", true);
+        DOOR("roll_up_door", false), ROOF("roof_panel", true), DECK("mezzanine_deck", true),
+        CEILING("ceiling_panel", true);
 
         final String id;
         final boolean horizontal;
@@ -95,7 +96,7 @@ final class BayBlock extends Block implements EntityBlock {
         return switch (axis) {
             case X -> box(7, bottom, left, 9, top, right);
             case Z -> box(left, bottom, 7, right, top, 9);
-            case Y -> box(left, 13, bottom, right, 16, top);
+            case Y -> box(left, kind == Kind.CEILING ? 0 : 13, bottom, right, kind == Kind.CEILING ? 3 : 16, top);
         };
     }
 
@@ -165,8 +166,29 @@ final class BayBlock extends Block implements EntityBlock {
             return result;
         }
 
-        boolean completeFrame(Level level, List<BlockPos> frame) {
-            for (int index = 0; index < frame.size(); index++) {
+        boolean grounded(Level level) {
+            if (normal == Direction.Axis.Y) return false;
+            for (int column = -1; column <= 3; column++) {
+                BlockPos floor = cell(column, -1);
+                if (!level.isLoaded(floor)) return false;
+                BlockState state = level.getBlockState(floor);
+                if (state.is(WarehouseMod.BEAM.get()) || !state.isFaceSturdy(level, floor, Direction.UP)) return false;
+            }
+            return true;
+        }
+
+        List<BlockPos> frame(boolean grounded) {
+            List<BlockPos> ring = perimeter();
+            // The first five positions are the bottom edge, including both lower corners.
+            return grounded ? ring.subList(5, ring.size()) : ring;
+        }
+
+        boolean completeFrame(Level level) {
+            if (perimeter().stream().anyMatch(pos -> !level.isLoaded(pos))) return false;
+            boolean grounded = grounded(level);
+            List<BlockPos> frame = frame(grounded);
+            int edges = grounded ? frame.size() - 1 : frame.size();
+            for (int index = 0; index < edges; index++) {
                 BlockPos from = frame.get(index);
                 BlockPos to = frame.get((index + 1) % frame.size());
                 Direction dir = edgeDirection(from, to);
@@ -206,8 +228,7 @@ final class BayBlock extends Block implements EntityBlock {
                 Geometry origin = new Geometry(beam, axis);
                 for (BlockPos edge : origin.perimeter()) {
                     Geometry geometry = new Geometry(beam.offset(beam.subtract(edge)), axis);
-                    List<BlockPos> frame = geometry.perimeter();
-                    if (frame.stream().allMatch(level::isLoaded) && geometry.completeFrame(level, frame)) candidates.add(geometry);
+                    if (geometry.completeFrame(level)) candidates.add(geometry);
                 }
             }
             Vec3 click = context.getClickLocation().add(Vec3.atLowerCornerOf(context.getClickedFace().getUnitVec3i()).scale(0.75));
@@ -289,7 +310,7 @@ final class BayBlock extends Block implements EntityBlock {
             List<BlockPos> frame = bay.perimeter();
             List<BlockPos> cells = bay.cells(kind());
             if (frame.stream().anyMatch(pos -> !level.isLoaded(pos)) || cells.stream().anyMatch(pos -> !level.isLoaded(pos))) return false;
-            if (!bay.completeFrame(level, frame) || cells.stream().anyMatch(pos -> !owns(level, pos))) {
+            if (!bay.completeFrame(level) || cells.stream().anyMatch(pos -> !owns(level, pos))) {
                 dismantle(level, null, level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS));
                 return false;
             }

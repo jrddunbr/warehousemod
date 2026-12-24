@@ -219,6 +219,7 @@ panel_models = {
     "personnel_surround": (vertical, "roof"), "roll_up_door": (vertical, "door"),
     "roof_panel": ([box([0, 13, 0], [16, 16, 16])], "roof"),
     "mezzanine_deck": ([box([0, 0, 0], [16, 16, 16])], "deck"),
+    "ceiling_panel": ([box([0, 0, 0], [16, 3, 16])], "deck"),
 }
 for name, (boxes, texture) in panel_models.items():
     model(name, boxes, texture, translucent=name == "window_panel")
@@ -235,8 +236,10 @@ for panel, axis, opened, row, column in product(panel_models, "xyz", ("true", "f
         appearance = f"bay/open_door_{column}" if row == 2 else EMPTY
         if row == 2:
             model(appearance, [box([left, 13, 6], [right, top, 10])], "door_motor")
-    elif panel in ("roof_panel", "mezzanine_deck"):
-        model(appearance, [box([left, 0 if panel == "mezzanine_deck" else 13, bottom], [right, 16, top])], texture)
+    elif panel in ("roof_panel", "mezzanine_deck", "ceiling_panel"):
+        low = 13 if panel == "roof_panel" else 0
+        high = 3 if panel == "ceiling_panel" else 16
+        model(appearance, [box([left, low, bottom], [right, high, top])], texture)
     else:
         boxes = [box([left, bottom, 7], [right, top, 9])]
         if panel == "window_panel":
@@ -419,6 +422,7 @@ recipe("roof_panel", pattern=["SSS", " S "], keys={"S": sheet}, count=2)
 recipe("window_panel", [sheet] * 2 + ["minecraft:glass_pane"] * 4)
 recipe("personnel_surround", [panel])
 recipe("mezzanine_deck", [panel, plank, plank])
+recipe("ceiling_panel", pattern=["SSS"], keys={"S": sheet}, count=2)
 recipe("roll_up_door", [panel, piston, redstone])
 recipe("pallet", pattern=["PPP"], keys={"P": plank}, count=2)
 recipe("crate", pattern=["P P", "P P"], keys={"P": plank})

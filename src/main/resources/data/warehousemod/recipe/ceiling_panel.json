@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "warehousemod:ceiling_panel",
+    "count": 2
+  },
+  "pattern": [
+    "SSS"
+  ],
+  "key": {
+    "S": "warehousemod:steel_sheet"
+  }
+}

@@ -51,6 +51,7 @@ final class WarehouseGameTests {
         TESTS.put("bulk_bundle_menu", WarehouseGameTests::bundle);
         TESTS.put("floor_markings", WarehouseGameTests::markings);
         TESTS.put("scissor_lift", WarehouseGameTests::scissor);
+        TESTS.put("raised_scissor_travel", WarehouseGameTests::raisedScissorTravel);
         TESTS.put("generator_and_dock", WarehouseGameTests::power);
         TESTS.put("loaded_freight_elevator", WarehouseGameTests::elevator);
         TESTS.put("survival_recipes", WarehouseGameTests::recipes);
@@ -113,7 +114,8 @@ final class WarehouseGameTests {
         player.getInventory().setItem(9, bolts);
         player.getInventory().setItem(10, beams);
 
-        BlockPos corner = at(test, 4, 1, 6);
+        BlockPos corner = at(test, 4, 2, 6);
+        level.setBlockAndUpdate(corner.below(), Blocks.STONE.defaultBlockState());
         var first = new BayBlock.Geometry(corner.east().above(), Direction.Axis.Z);
         BlockPos obstruction = first.cell(1, 1);
         level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
@@ -130,7 +132,7 @@ final class WarehouseGameTests {
         player.getInventory().setItem(10, beams);
         test.assertTrue(place(player, planner, corner.below(), Direction.UP) == InteractionResult.SUCCESS,
             "One use installs an entire wall from the player's inventory");
-        test.assertTrue(first.completeFrame(level, first.perimeter()) && first.cells(BayBlock.Kind.WALL).stream()
+        test.assertTrue(first.completeFrame(level) && first.cells(BayBlock.Kind.WALL).stream()
             .allMatch(pos -> level.getBlockState(pos).is(WarehouseMod.BAY.get())), "The beams are bolted and the panel is installed");
         test.assertTrue(beams.getCount() == 11 && bolts.getCount() == 12 && panels.getCount() == 1,
             "The first bay uses sixteen beams, sixteen bolts, and one panel");
@@ -139,21 +141,41 @@ final class WarehouseGameTests {
         var second = new BayBlock.Geometry(sharedCorner.east().above(), Direction.Axis.Z);
         test.assertTrue(place(player, planner, sharedCorner, Direction.EAST) == InteractionResult.SUCCESS,
             "Another use on the corner extends the wall");
-        test.assertTrue(second.completeFrame(level, second.perimeter()) && first.completeFrame(level, first.perimeter()),
+        test.assertTrue(second.completeFrame(level) && first.completeFrame(level),
             "Both frames remain bolted along their shared edge");
         test.assertTrue(player.getInventory().getItem(10).isEmpty() && player.getInventory().getItem(9).isEmpty()
             && panels.isEmpty(), "The second bay uses only eleven new beams and twelve bolts");
 
-        player.getInventory().setItem(9, new ItemStack(WarehouseMod.BOLT.get(), 16));
-        player.getInventory().setItem(10, new ItemStack(WarehouseMod.BEAM.asItem(), 16));
-        player.setItemInHand(InteractionHand.OFF_HAND, BayBlock.Kind.ROOF.kit());
-        BlockPos roofCorner = at(test, 4, 7, 6);
-        level.setBlockAndUpdate(roofCorner.below(), Blocks.STONE.defaultBlockState());
-        var roof = new BayBlock.Geometry(roofCorner.north(3).east(), Direction.Axis.Y);
-        test.assertTrue(place(player, planner, roofCorner.below(), Direction.UP) == InteractionResult.SUCCESS
-            && roof.completeFrame(level, roof.perimeter())
-            && level.getBlockState(roof.anchor()).getValue(BayBlock.KIND) == BayBlock.Kind.ROOF,
-            "A roof kit makes a horizontal bay even when the planner is in wall mode");
+        player.getInventory().setItem(9, new ItemStack(WarehouseMod.BOLT.get(), 12));
+        player.getInventory().setItem(10, new ItemStack(WarehouseMod.BEAM.asItem(), 11));
+        player.setItemInHand(InteractionHand.OFF_HAND, BayBlock.Kind.CEILING.kit());
+        BlockPos header = corner.above(4);
+        var ceiling = new BayBlock.Geometry(header.north(3).east(), Direction.Axis.Y);
+        test.assertTrue(place(player, planner, header, Direction.DOWN) == InteractionResult.SUCCESS
+            && ceiling.completeFrame(level)
+            && level.getBlockState(ceiling.anchor()).getValue(BayBlock.KIND) == BayBlock.Kind.CEILING,
+            "Clicking the underside of the wall header installs a ceiling on its shared frame edge");
+        test.assertTrue(level.getBlockState(ceiling.anchor()).getShape(level, ceiling.anchor()).max(Direction.Axis.Y) == 3 / 16.0,
+            "The ceiling panel hangs on the lower face of the frame");
+
+        player.getInventory().setItem(9, new ItemStack(WarehouseMod.BOLT.get(), 17));
+        player.getInventory().setItem(10, new ItemStack(WarehouseMod.BEAM.asItem(), 18));
+        player.setItemInHand(InteractionHand.OFF_HAND, BayBlock.Kind.WALL.kit());
+        BlockPos ground = at(test, 4, 0, 11);
+        var grounded = new BayBlock.Geometry(ground.east().above(), Direction.Axis.Z);
+        test.assertTrue(place(player, planner, ground, Direction.UP) == InteractionResult.SUCCESS
+            && grounded.grounded(level) && grounded.completeFrame(level), "A solid floor takes the place of the bottom beam");
+        test.assertTrue(level.getBlockState(grounded.anchor()).is(WarehouseMod.BAY.get())
+            && level.getBlockState(ground.east()).is(Blocks.STONE), "The wall sits flush on the original floor");
+        test.assertTrue(player.getInventory().getItem(10).getCount() == 7 && player.getInventory().getItem(9).getCount() == 7,
+            "The grounded wall uses eleven beams and ten bolts");
+        test.assertTrue(place(player, planner, ground.east(4).above(), Direction.EAST) == InteractionResult.SUCCESS,
+            "Clicking the bottom of an existing upright extends the grounded wall");
+        test.assertTrue(player.getInventory().getItem(10).isEmpty() && player.getInventory().getItem(9).isEmpty(),
+            "The adjacent grounded wall shares the upright");
+        level.removeBlock(ground.east(2), false);
+        var unsupportedPanel = (BayBlock.Part) level.getBlockEntity(grounded.anchor());
+        test.assertFalse(unsupportedPanel.validate(level), "A gap in the foundation invalidates the open-bottom frame");
         test.succeed();
     }
 
@@ -310,6 +332,51 @@ final class WarehouseGameTests {
         });
     }
 
+    private static void raisedScissorTravel(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        ServerPlayer operator = test.makeMockServerPlayerInLevel();
+        BlockPos pos = at(test, 6, 1, 6);
+        operator.setPos(Vec3.atBottomCenterOf(pos.west(2)));
+        operator.setYRot(0);
+        place(operator, new ItemStack(WarehouseMod.catalogItem("compact_scissor_lift")), pos.below(), Direction.UP);
+        Equipment lift = level.getEntitiesOfClass(Equipment.class, new AABB(pos)).getFirst();
+        try {
+            test.assertTrue(operator.startRiding(lift), "A player can operate the compact lift");
+            operator.setLastClientInput(new Input(true, false, false, false, false, false, false));
+            CompoundTag state = new CompoundTag();
+            state.putInt("Kind", Equipment.Kind.COMPACT_LIFT.ordinal());
+            state.putInt("Energy", 1000);
+            state.putFloat("Extension", 1.5f);
+            lift.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), state));
+            lift.setYRot(0);
+            lift.setOnGround(true);
+            lift.positionRider(operator);
+            double start = lift.getZ();
+            lift.tick();
+            double normalSpeed = lift.getZ() - start;
+            test.assertTrue(Math.abs(normalSpeed - 0.09) < 0.001, "The raised lift drives at full speed exactly halfway up");
+
+            state.putFloat("Extension", 2.75f);
+            lift.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), state));
+            lift.positionRider(operator);
+            start = lift.getZ();
+            lift.tick();
+            test.assertTrue(Math.abs(lift.getZ() - start - normalSpeed / 2) < 0.001, "Above halfway the lift drives at half speed");
+
+            lift.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.47);
+            lift.setOnGround(true);
+            lift.positionRider(operator);
+            level.setBlockAndUpdate(pos.south().above(2), Blocks.STONE.defaultBlockState());
+            start = lift.getZ();
+            lift.tick();
+            test.assertTrue(Math.abs(lift.getZ() - start) < 0.001, "The raised lift stops for an obstacle in the scissor assembly's path");
+            test.succeed();
+        } finally {
+            operator.stopRiding();
+            level.getServer().getPlayerList().remove(operator);
+        }
+    }
+
     private static void power(GameTestHelper test) {
         ServerLevel level = test.getLevel();
         Player player = builder(test);
@@ -326,8 +393,15 @@ final class WarehouseGameTests {
         var vehicles = level.getEntitiesOfClass(Equipment.class, new AABB(parking));
         test.assertTrue(!vehicles.isEmpty(), "The deployed forklift is present");
         Equipment vehicle = vehicles.getFirst();
-        test.succeedWhen(() -> test.assertTrue(vehicle.energy() >= 120,
-            "A vanilla-fuel generator powers a dock and charges an unoccupied forklift"));
+        ServerPlayer operator = test.makeMockServerPlayerInLevel();
+        operator.setPos(Vec3.atBottomCenterOf(parking.south(2)));
+        test.assertTrue(operator.startRiding(vehicle), "The operator can remain aboard at the dock");
+        test.succeedWhen(() -> {
+            test.assertTrue(vehicle.energy() >= 120, "The powered dock charges the occupied forklift");
+            test.assertTrue(operator.getVehicle() == vehicle, "The operator stays seated while the forklift charges");
+            operator.stopRiding();
+            level.getServer().getPlayerList().remove(operator);
+        });
     }
 
     private static void elevator(GameTestHelper test) {

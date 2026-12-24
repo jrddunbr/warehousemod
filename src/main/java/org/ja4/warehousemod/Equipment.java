@@ -102,8 +102,18 @@ final class Equipment extends Entity {
         entityData.set(LOAD, CargoBlock.Load.of(stack).ordinal());
     }
 
+    boolean parkedForCharging() {
+        if (!onGround() || (kind().basket ? Math.abs(target - extension()) >= 0.001 : !stowed())) return false;
+        if (getControllingPassenger() instanceof ServerPlayer operator && operator.containerMenu == operator.inventoryMenu) {
+            var input = operator.getLastClientInput();
+            return !input.forward() && !input.backward() && !input.left() && !input.right()
+                && (controls & (Controls.UP | Controls.DOWN)) == 0;
+        }
+        return true;
+    }
+
     int charge(int available) {
-        if (kind() == Kind.JACK || !stowed() || available <= 0) return 0;
+        if (kind() == Kind.JACK || available <= 0) return 0;
         int moved = Math.min(CAPACITY - energy(), available);
         entityData.set(ENERGY, energy() + moved);
         return moved;
@@ -208,12 +218,11 @@ final class Equipment extends Entity {
         if (!inTransit) {
             if (kind().basket && (operator == null || (controls & (Controls.UP | Controls.DOWN)) == 0)) target = extension();
             extend(level);
+            if (kind().basket && extension() > kind().rise * 0.5) speed *= 0.5;
             Vec3 horizontal = Vec3.directionFromRotation(0, getYRot()).scale(speed);
-            if (!flatAhead(level, horizontal) || !cargoClear(level, horizontal)
-                || operator != null && horizontal.lengthSqr() > 0
-                    && !level.noCollision(operator, operator.getBoundingBox().move(horizontal))) {
-                horizontal = Vec3.ZERO;
-            }
+            if (horizontal.lengthSqr() > 0 && (kind() != Kind.JACK && energy() < 10
+                || !flatAhead(level, horizontal) || !cargoClear(level, horizontal) || !scissorClear(level, horizontal)
+                || operator != null && !level.noCollision(operator, operator.getBoundingBox().move(horizontal)))) horizontal = Vec3.ZERO;
             fallingSpeed = onGround() ? -0.08 : Math.max(-0.75, fallingSpeed - 0.08);
             move(MoverType.SELF, new Vec3(horizontal.x, fallingSpeed, horizontal.z));
             if (onGround()) fallingSpeed = 0;
@@ -230,7 +239,7 @@ final class Equipment extends Entity {
             transferPallet(level, operator);
             lastAction = tickCount;
         }
-        if (!stowed() || kind() != Kind.JACK && energy() < 10 || !onGround()) return 0;
+        if (!onGround() || !kind().basket && !stowed() || kind() != Kind.JACK && energy() < 10) return 0;
         var input = operator.getLastClientInput();
         int turn = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
         setYRot(getYRot() - turn * 4);
@@ -257,6 +266,15 @@ final class Equipment extends Entity {
     private boolean cargoClear(ServerLevel level, Vec3 movement) {
         if (pallet.isEmpty() || movement.lengthSqr() < 0.00001) return true;
         return level.noCollision(this, cargoBounds().move(movement));
+    }
+
+    private boolean scissorClear(ServerLevel level, Vec3 movement) {
+        if (!kind().basket || extension() <= 0) return true;
+        Vec3 forward = Vec3.directionFromRotation(0, getYRot());
+        double halfWidth = 0.5 * (Math.abs(forward.x) + Math.abs(forward.z));
+        AABB raisedAssembly = new AABB(getX() - halfWidth, getY() + 1.0, getZ() - halfWidth,
+            getX() + halfWidth, getY() + extension() + 1.375, getZ() + halfWidth);
+        return level.noCollision(this, raisedAssembly.move(movement));
     }
 
     AABB travelBounds() {

@@ -1079,6 +1079,186 @@
     },
     "axis=z,column=2,open=false,panel=mezzanine_deck,row=2": {
       "model": "warehousemod:block/bay/mezzanine_deck_22"
+    },
+    "axis=x,column=0,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_00",
+      "y": 90
+    },
+    "axis=x,column=1,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_01",
+      "y": 90
+    },
+    "axis=x,column=2,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_02",
+      "y": 90
+    },
+    "axis=x,column=0,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_10",
+      "y": 90
+    },
+    "axis=x,column=1,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_11",
+      "y": 90
+    },
+    "axis=x,column=2,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_12",
+      "y": 90
+    },
+    "axis=x,column=0,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_20",
+      "y": 90
+    },
+    "axis=x,column=1,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_21",
+      "y": 90
+    },
+    "axis=x,column=2,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_22",
+      "y": 90
+    },
+    "axis=x,column=0,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_00",
+      "y": 90
+    },
+    "axis=x,column=1,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_01",
+      "y": 90
+    },
+    "axis=x,column=2,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_02",
+      "y": 90
+    },
+    "axis=x,column=0,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_10",
+      "y": 90
+    },
+    "axis=x,column=1,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_11",
+      "y": 90
+    },
+    "axis=x,column=2,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_12",
+      "y": 90
+    },
+    "axis=x,column=0,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_20",
+      "y": 90
+    },
+    "axis=x,column=1,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_21",
+      "y": 90
+    },
+    "axis=x,column=2,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_22",
+      "y": 90
+    },
+    "axis=y,column=0,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_00"
+    },
+    "axis=y,column=1,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_01"
+    },
+    "axis=y,column=2,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_02"
+    },
+    "axis=y,column=0,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_10"
+    },
+    "axis=y,column=1,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_11"
+    },
+    "axis=y,column=2,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_12"
+    },
+    "axis=y,column=0,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_20"
+    },
+    "axis=y,column=1,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_21"
+    },
+    "axis=y,column=2,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_22"
+    },
+    "axis=y,column=0,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_00"
+    },
+    "axis=y,column=1,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_01"
+    },
+    "axis=y,column=2,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_02"
+    },
+    "axis=y,column=0,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_10"
+    },
+    "axis=y,column=1,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_11"
+    },
+    "axis=y,column=2,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_12"
+    },
+    "axis=y,column=0,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_20"
+    },
+    "axis=y,column=1,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_21"
+    },
+    "axis=y,column=2,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_22"
+    },
+    "axis=z,column=0,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_00"
+    },
+    "axis=z,column=1,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_01"
+    },
+    "axis=z,column=2,open=true,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_02"
+    },
+    "axis=z,column=0,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_10"
+    },
+    "axis=z,column=1,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_11"
+    },
+    "axis=z,column=2,open=true,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_12"
+    },
+    "axis=z,column=0,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_20"
+    },
+    "axis=z,column=1,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_21"
+    },
+    "axis=z,column=2,open=true,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_22"
+    },
+    "axis=z,column=0,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_00"
+    },
+    "axis=z,column=1,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_01"
+    },
+    "axis=z,column=2,open=false,panel=ceiling_panel,row=0": {
+      "model": "warehousemod:block/bay/ceiling_panel_02"
+    },
+    "axis=z,column=0,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_10"
+    },
+    "axis=z,column=1,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_11"
+    },
+    "axis=z,column=2,open=false,panel=ceiling_panel,row=1": {
+      "model": "warehousemod:block/bay/ceiling_panel_12"
+    },
+    "axis=z,column=0,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_20"
+    },
+    "axis=z,column=1,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_21"
+    },
+    "axis=z,column=2,open=false,panel=ceiling_panel,row=2": {
+      "model": "warehousemod:block/bay/ceiling_panel_22"
     }
   }
 }

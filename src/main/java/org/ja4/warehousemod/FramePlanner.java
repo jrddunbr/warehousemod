@@ -44,7 +44,9 @@ final class FramePlanner extends Item {
         BayBlock.Kit kit = offered.getItem() instanceof BayBlock.Kit panel ? panel : null;
         Direction face = context.getClickedFace();
         BayBlock.Geometry bay = target(level, context.getClickedPos(), face, context.getHorizontalDirection(), planner, kit);
-        List<BlockPos> frame = bay.perimeter();
+        boolean grounded = bay.grounded(level);
+        List<BlockPos> frame = bay.frame(grounded);
+        int edges = grounded ? frame.size() - 1 : frame.size();
         Map<BlockPos, BlockState> newBeams = new LinkedHashMap<>();
         Map<BlockPos, BlockState> joints = new LinkedHashMap<>();
         for (int index = 0; index < frame.size(); index++) {
@@ -54,7 +56,8 @@ final class FramePlanner extends Item {
             BlockState state = level.getBlockState(pos);
             if (!state.is(WarehouseMod.BEAM.get())) {
                 if (!state.canBeReplaced() || !BayBlock.clearOfEntities(server, pos)) return fail(player, "planner_blocked", pos.toShortString());
-                Direction edge = BayBlock.Geometry.edgeDirection(pos, frame.get((index + 1) % frame.size()));
+                int adjacent = index == edges ? index - 1 : (index + 1) % frame.size();
+                Direction edge = BayBlock.Geometry.edgeDirection(pos, frame.get(adjacent));
                 state = WarehouseMod.BEAM.get().defaultBlockState().setValue(BlockStateProperties.AXIS, edge.getAxis());
                 newBeams.put(pos, state);
             }
@@ -64,7 +67,7 @@ final class FramePlanner extends Item {
         if (kit != null && !kit.canPlace(server, player, face, offered, bay)) return fail(player, "planner_panel_blocked");
 
         int bolts = 0;
-        for (int index = 0; index < frame.size(); index++) {
+        for (int index = 0; index < edges; index++) {
             BlockPos from = frame.get(index);
             BlockPos to = frame.get((index + 1) % frame.size());
             Direction edge = BayBlock.Geometry.edgeDirection(from, to);
@@ -100,8 +103,13 @@ final class FramePlanner extends Item {
 
     static BayBlock.Geometry target(Level level, BlockPos hit, Direction face, Direction facing, ItemStack planner, BayBlock.Kit kit) {
         boolean flat = kit != null ? kit.kind().horizontal : horizontal(planner);
-        BlockPos corner = level.getBlockState(hit).is(WarehouseMod.BEAM.get()) ? hit : hit.relative(face);
-        return geometry(corner, facing, flat);
+        BlockState clicked = level.getBlockState(hit);
+        boolean beam = clicked.is(WarehouseMod.BEAM.get());
+        if (!flat && (beam ? clicked.getValue(BlockStateProperties.AXIS) == Direction.Axis.Y : face == Direction.UP)) {
+            BayBlock.Geometry grounded = geometry(beam ? hit.below() : hit, facing, false);
+            if (grounded.grounded(level)) return grounded;
+        }
+        return geometry(beam ? hit : hit.relative(face), facing, flat);
     }
 
     private static BayBlock.Geometry geometry(BlockPos corner, Direction facing, boolean flat) {

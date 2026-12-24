@@ -28,7 +28,7 @@ final class GuideItem extends Item {
 
         Frame Planner: click a corner to build a bay using your beams and bolts. Walls extend up and right. Sneak-use for a flat bay.
 
-        Hold a panel kit in your offhand to place it at the same time. Begin the next bay on an existing corner.
+        A solid floor can replace a wall's bottom beam. Hold a panel kit in your offhand, including a ceiling kit for overhead bays.
         """,
         """
         RECEIVING SHED
@@ -63,7 +63,7 @@ final class GuideItem extends Item {
 
         Steer with movement keys. R and F raise and lower. G transfers a pallet at the forks. Sneak-use with a wrench to pack a stowed, unloaded vehicle.
 
-        Park by a charging dock. Fuel the adjoining generator with coal or another furnace fuel.
+        Raised scissor lifts drive at half speed above halfway. Park by a charging dock to charge while seated.
         """,
         """
         FREIGHT ELEVATOR

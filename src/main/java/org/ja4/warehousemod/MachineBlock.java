@@ -192,7 +192,7 @@ final class MachineBlock extends Block implements EntityBlock {
             if (available > 0) {
                 AABB area = new AABB(worldPosition).inflate(1.4, 0.4, 1.4);
                 for (Equipment vehicle : level.getEntitiesOfClass(Equipment.class, area)) {
-                    if (vehicle.isVehicle() || !vehicle.onGround() || ElevatorBlocks.inTransit(level, vehicle)) continue;
+                    if (!vehicle.parkedForCharging() || ElevatorBlocks.inTransit(level, vehicle)) continue;
                     moved += vehicle.charge(available - moved);
                     if (moved >= available) break;
                 }
