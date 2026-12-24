@@ -46,6 +46,7 @@ final class WarehouseGameTests {
         TESTS.put("bolted_bay", WarehouseGameTests::boltedBay);
         TESTS.put("frame_planner", WarehouseGameTests::framePlanner);
         TESTS.put("powered_roll_up_door", WarehouseGameTests::door);
+        TESTS.put("equipment_spawn_collision", WarehouseGameTests::equipmentSpawnCollision);
         TESTS.put("sealed_pallet", WarehouseGameTests::pallet);
         TESTS.put("rack_removal", WarehouseGameTests::rack);
         TESTS.put("bulk_bundle_menu", WarehouseGameTests::bundle);
@@ -198,6 +199,16 @@ final class WarehouseGameTests {
         test.assertTrue(door.powerPort().getAmountAsInt() == 150, "An obstructed close should leave energy unchanged");
         obstruction.discard();
         test.assertTrue(door.toggle(level, false), "The door can close after the obstruction is removed");
+        test.succeed();
+    }
+
+    private static void equipmentSpawnCollision(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        var equipment = new Equipment(WarehouseMod.VEHICLE.get(), level);
+        equipment.setPos(Vec3.atBottomCenterOf(at(test, 6, 1, 6)));
+        test.assertTrue(level.addFreshEntity(equipment), "Equipment should spawn in the workshop");
+        test.assertFalse(level.getEntityCollisions(null, equipment.getBoundingBox()).isEmpty(),
+            "Equipment must obstruct a spawn collision check without a querying entity");
         test.succeed();
     }
 

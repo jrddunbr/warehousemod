@@ -34,6 +34,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import org.jspecify.annotations.Nullable;
 
 final class Equipment extends Entity {
     static final int CAPACITY = 20_000;
@@ -125,7 +126,9 @@ final class Equipment extends Entity {
     public boolean isPickable() { return isAlive(); }
 
     @Override
-    public boolean canBeCollidedWith(Entity other) { return isAlive() && !isPassengerOfSameVehicle(other); }
+    public boolean canBeCollidedWith(@Nullable Entity other) {
+        return isAlive() && (other == null || !isPassengerOfSameVehicle(other));
+    }
 
     @Override
     public boolean canCollideWith(Entity other) {
