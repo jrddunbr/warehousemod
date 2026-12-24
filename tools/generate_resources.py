@@ -474,7 +474,7 @@ for name, value in {
     "planner_materials": "This bay needs %s steel beams and %s bolts in your inventory.",
     "planner_built": "Bay assembled using %s new beams and %s bolts.",
     "needs_bay": "This kit needs a clear, fully bolted 3×3 bay.",
-    "door_unavailable": "The door needs 100 FE and a clear opening.",
+    "door_unavailable": "Clear the doorway before closing it.",
     "rack_clearance": "A rack bay needs a clear three-by-three area above solid flooring.",
     "charge": "%s / %s FE",
     "pack_unavailable": "Lower and unload the equipment before packing it.",

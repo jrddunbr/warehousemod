@@ -43,6 +43,7 @@ final class BayBlock extends Block implements EntityBlock {
     static final EnumProperty<Kind> KIND = EnumProperty.create("panel", Kind.class);
     static final IntegerProperty ROW = IntegerProperty.create("row", 0, 2);
     static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, 2);
+    private static final int MANUAL_DOOR_ROW_TICKS = 20;
 
     enum Kind implements StringRepresentable {
         WALL("wall_panel", false), WINDOW("window_panel", false), PERSONNEL("personnel_surround", false),
@@ -115,7 +116,7 @@ final class BayBlock extends Block implements EntityBlock {
         if (state.getValue(KIND) != Kind.DOOR) return InteractionResult.PASS;
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Part part) {
             Part owner = part.owner(server);
-            if (owner != null && !owner.toggle(server, !owner.open())) {
+            if (owner != null && !owner.toggle(server, !owner.wantsOpen())) {
                 WarehouseMod.overlay(player, Component.translatable("message.warehousemod.door_unavailable"));
             }
         }
@@ -272,13 +273,17 @@ final class BayBlock extends Block implements EntityBlock {
         private UUID assembly;
         private boolean dismantling;
         private boolean powered;
+        private boolean manualOpening;
+        private long nextManualStep;
         private final PowerBuffer energy = new PowerBuffer(this, 2000, false);
 
         Part(BlockPos pos, BlockState state) { super(WarehouseMod.BAY_ENTITY.get(), pos, state); }
         boolean isOwner() { return assembly != null && worldPosition.equals(anchor); }
         Kind kind() { return getBlockState().getValue(KIND); }
         Geometry geometry() { return new Geometry(worldPosition, getBlockState().getValue(BlockStateProperties.AXIS)); }
-        boolean open() { return getBlockState().getValue(BlockStateProperties.OPEN); }
+        private boolean wantsOpen() {
+            return nextManualStep != 0 ? manualOpening : getBlockState().getValue(BlockStateProperties.OPEN);
+        }
         PowerBuffer powerPort() { return isOwner() && kind() == Kind.DOOR ? energy : null; }
 
         Part owner(ServerLevel level) {
@@ -288,20 +293,22 @@ final class BayBlock extends Block implements EntityBlock {
         }
 
         void tick(ServerLevel level) {
-            if (Math.floorMod(level.getGameTime() + worldPosition.asLong(), 10) != 0) return;
+            long now = level.getGameTime();
+            boolean checkSignal = Math.floorMod(now + worldPosition.asLong(), 10) == 0;
+            if (!checkSignal && (nextManualStep == 0 || now < nextManualStep)) return;
             if (!isOwner()) {
                 if (anchor == null || level.isLoaded(anchor) && owner(level) == null) clear(level, worldPosition);
                 return;
             }
             if (!validate(level) || kind() != Kind.DOOR) return;
-            boolean signal = geometry().cells(kind()).stream().anyMatch(level::hasNeighborSignal);
-            if (signal != powered) {
-                boolean opening = signal;
-                if (open() == opening || toggle(level, opening)) {
+            if (checkSignal) {
+                boolean signal = geometry().cells(kind()).stream().anyMatch(level::hasNeighborSignal);
+                if (signal != powered && (wantsOpen() == signal || toggle(level, signal))) {
                     powered = signal;
                     setChanged();
                 }
             }
+            if (nextManualStep != 0 && now >= nextManualStep) advanceManualDoor(level, now);
         }
 
         boolean validate(ServerLevel level) {
@@ -323,15 +330,50 @@ final class BayBlock extends Block implements EntityBlock {
 
         boolean toggle(ServerLevel level, boolean opening) {
             if (!validate(level)) return false;
+            if (wantsOpen() == opening) return true;
             Geometry bay = geometry();
-            List<BlockPos> cells = bay.cells(kind());
-            if (!opening && cells.stream().anyMatch(pos -> !level.getEntities((net.minecraft.world.entity.Entity) null,
-                new AABB(pos), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty())) return false;
-            if (!energy.spend(100)) return false;
-            for (BlockPos pos : cells) {
+            if (nextDoorRow(level, bay, opening) == -1) {
+                nextManualStep = 0;
+            } else {
+                if (!opening && !openingClear(level, bay)) return false;
+                if (energy.spend(100)) {
+                    nextManualStep = 0;
+                    for (int row = 0; row < 3; row++) setDoorRow(level, bay, row, opening);
+                } else {
+                    manualOpening = opening;
+                    nextManualStep = level.getGameTime() + MANUAL_DOOR_ROW_TICKS;
+                }
+            }
+            setChanged();
+            return true;
+        }
+
+        private void advanceManualDoor(ServerLevel level, long now) {
+            Geometry bay = geometry();
+            if (!manualOpening && !openingClear(level, bay)) return;
+            int row = nextDoorRow(level, bay, manualOpening);
+            if (row >= 0) setDoorRow(level, bay, row, manualOpening);
+            nextManualStep = row == -1 || row == (manualOpening ? 2 : 0) ? 0 : now + MANUAL_DOOR_ROW_TICKS;
+            setChanged();
+        }
+
+        private static int nextDoorRow(ServerLevel level, Geometry bay, boolean opening) {
+            for (int index = 0; index < 3; index++) {
+                int row = opening ? index : 2 - index;
+                if (level.getBlockState(bay.cell(0, row)).getValue(BlockStateProperties.OPEN) != opening) return row;
+            }
+            return -1;
+        }
+
+        private static boolean openingClear(ServerLevel level, Geometry bay) {
+            return bay.cells(Kind.DOOR).stream().allMatch(pos -> clearOfEntities(level, pos));
+        }
+
+        private static void setDoorRow(ServerLevel level, Geometry bay, int row, boolean opening) {
+            for (int column = 0; column < 3; column++) {
+                BlockPos pos = bay.cell(column, row);
                 level.setBlock(pos, level.getBlockState(pos).setValue(BlockStateProperties.OPEN, opening), UPDATE_ALL);
             }
-            return true;
         }
 
         void dismantle(ServerLevel level, BlockPos removed, boolean drop) {
@@ -365,6 +407,10 @@ final class BayBlock extends Block implements EntityBlock {
             }
             output.putInt("Energy", energy.getAmountAsInt());
             output.putBoolean("Powered", powered);
+            if (nextManualStep != 0) {
+                output.putBoolean("ManualOpening", manualOpening);
+                output.putLong("NextManualStep", nextManualStep);
+            }
         }
 
         @Override
@@ -374,6 +420,8 @@ final class BayBlock extends Block implements EntityBlock {
             assembly = input.read("Assembly", UUIDUtil.CODEC).orElse(null);
             energy.restore(input.getIntOr("Energy", 0));
             powered = input.getBooleanOr("Powered", false);
+            manualOpening = input.getBooleanOr("ManualOpening", false);
+            nextManualStep = input.getLongOr("NextManualStep", 0);
         }
     }
 }

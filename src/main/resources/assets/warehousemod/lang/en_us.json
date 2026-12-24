@@ -59,7 +59,7 @@
   "menu.warehousemod.previous_floor": "Lower floor",
   "message.warehousemod.charge": "%s / %s FE",
   "message.warehousemod.controller_selected": "Elevator controller selected.",
-  "message.warehousemod.door_unavailable": "The door needs 100 FE and a clear opening.",
+  "message.warehousemod.door_unavailable": "Clear the doorway before closing it.",
   "message.warehousemod.elevator_unavailable": "The elevator needs a winch, two protected landings, a clear shaft, and enough FE.",
   "message.warehousemod.invalid_station": "Fit a winch below the controller and leave room for the enclosure and both gates. Link the lowest station first.",
   "message.warehousemod.needs_bay": "This kit needs a clear, fully bolted 3\u00d73 bay.",

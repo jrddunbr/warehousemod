@@ -45,7 +45,7 @@ final class WarehouseGameTests {
     static {
         TESTS.put("bolted_bay", WarehouseGameTests::boltedBay);
         TESTS.put("frame_planner", WarehouseGameTests::framePlanner);
-        TESTS.put("powered_roll_up_door", WarehouseGameTests::door);
+        TESTS.put("roll_up_door", WarehouseGameTests::door);
         TESTS.put("equipment_spawn_collision", WarehouseGameTests::equipmentSpawnCollision);
         TESTS.put("sealed_pallet", WarehouseGameTests::pallet);
         TESTS.put("rack_removal", WarehouseGameTests::rack);
@@ -189,9 +189,10 @@ final class WarehouseGameTests {
         joinFrame(test, player, geometry);
         place(player, BayBlock.Kind.DOOR.kit(), geometry.cell(1, -1), Direction.UP);
         var door = (BayBlock.Part) level.getBlockEntity(anchor);
-        test.assertFalse(door.toggle(level, true), "A door cannot open without charge");
         door.powerPort().restore(250);
         test.assertTrue(door.toggle(level, true), "A powered door should open");
+        test.assertTrue(geometry.cells(BayBlock.Kind.DOOR).stream().allMatch(pos ->
+            level.getBlockState(pos).getValue(BlockStateProperties.OPEN)), "Powered opening clears every row immediately");
         var obstruction = new Equipment(WarehouseMod.VEHICLE.get(), level);
         obstruction.setPos(Vec3.atBottomCenterOf(geometry.cell(1, 0)));
         level.addFreshEntity(obstruction);
@@ -199,7 +200,43 @@ final class WarehouseGameTests {
         test.assertTrue(door.powerPort().getAmountAsInt() == 150, "An obstructed close should leave energy unchanged");
         obstruction.discard();
         test.assertTrue(door.toggle(level, false), "The door can close after the obstruction is removed");
-        test.succeed();
+        test.assertFalse(level.getBlockState(anchor).getValue(BlockStateProperties.OPEN), "Powered closing is immediate");
+
+        BlockPos upper = geometry.cell(0, 2);
+        BlockPos bottom = geometry.cell(1, 0);
+        BlockPos signal = geometry.cell(2, 0).south();
+        var panel = WarehouseMod.BAY.get();
+        test.assertTrue(panel.useWithoutItem(level.getBlockState(upper), level, upper, player, hit(upper, Direction.NORTH))
+            == InteractionResult.SUCCESS, "Right-clicking the door starts manual movement with less than 100 FE");
+        level.setBlockAndUpdate(signal, Blocks.REDSTONE_BLOCK.defaultBlockState());
+        test.runAtTickTime(10, () -> test.assertFalse(level.getBlockState(bottom).getValue(BlockStateProperties.OPEN),
+            "Manual opening takes time"));
+        test.runAtTickTime(25, () -> {
+            test.assertTrue(level.getBlockState(bottom).getValue(BlockStateProperties.OPEN), "The bottom row opens first");
+            test.assertFalse(level.getBlockState(bottom.above()).getValue(BlockStateProperties.OPEN), "The middle row is still closed");
+        });
+        test.runAtTickTime(65, () -> {
+            test.assertTrue(level.getBlockState(upper).getValue(BlockStateProperties.OPEN), "The manual door opens all the way");
+            test.assertTrue(door.powerPort().getAmountAsInt() == 50, "Manual movement uses no energy");
+            level.removeBlock(signal, false);
+        });
+
+        var lateObstruction = new Equipment(WarehouseMod.VEHICLE.get(), level);
+        test.runAtTickTime(100, () -> {
+            test.assertFalse(level.getBlockState(upper).getValue(BlockStateProperties.OPEN), "Removing redstone starts manual closing from the top");
+            lateObstruction.setPos(Vec3.atBottomCenterOf(bottom));
+            level.addFreshEntity(lateObstruction);
+        });
+        test.runAtTickTime(125, () -> {
+            test.assertTrue(level.getBlockState(bottom.above()).getValue(BlockStateProperties.OPEN), "Manual closing pauses for a vehicle entering the doorway");
+            lateObstruction.discard();
+        });
+        test.runAtTickTime(155, () -> {
+            test.assertTrue(geometry.cells(BayBlock.Kind.DOOR).stream().noneMatch(pos ->
+                level.getBlockState(pos).getValue(BlockStateProperties.OPEN)), "Manual closing finishes once the opening is clear");
+            test.assertTrue(door.powerPort().getAmountAsInt() == 50, "Manual opening and closing preserve the stored charge");
+            test.succeed();
+        });
     }
 
     private static void equipmentSpawnCollision(GameTestHelper test) {
