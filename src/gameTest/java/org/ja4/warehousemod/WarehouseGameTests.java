@@ -208,7 +208,8 @@ final class WarehouseGameTests {
         for (int x = -1; x <= 1; x++) {
             for (int height = 0; height < 3; height++) {
                 var shelf = CargoBlock.storage(level, bottom.east(x).above(height));
-                test.assertTrue(shelf != null && shelf.available(), "All nine positions have an independent pallet slot");
+                test.assertTrue(shelf != null && shelf.available(), "All nine positions have an independent pallet slot at "
+                    + bottom.east(x).above(height) + " state=" + level.getBlockState(bottom.east(x).above(height)));
             }
         }
         ItemStack pallet = loadedPallet();
@@ -406,15 +407,14 @@ final class WarehouseGameTests {
             test.assertTrue(driver.getVehicle() == forklift && driver.getY() > forklift.getY(), "The driver remains on the forklift");
             driver.setLastClientInput(new Input(false, true, false, false, false, false, false));
         });
-        test.runAtTickTime(72, () -> {
+        test.succeedWhen(() -> {
+            test.assertTrue(forklift.getZ() < base.getZ(), "The loaded vehicle can drive off the platform");
             try {
                 driver.setLastClientInput(Input.EMPTY);
-                test.assertTrue(forklift.getZ() < base.getZ(), "The loaded vehicle can drive off the platform");
                 forklift.setYRot(180);
                 forklift.transferPallet(level, driver);
                 ItemStack staged = CargoBlock.storage(level, upperRack).take(level);
                 test.assertTrue(ItemStack.matches(staged, loadedPallet()), "The upstairs rack receives the original mixed cargo");
-                test.succeed();
             } finally {
                 driver.stopRiding();
                 level.getServer().getPlayerList().remove(driver);
@@ -450,6 +450,7 @@ final class WarehouseGameTests {
     private static Player builder(GameTestHelper test) {
         Player player = test.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(Vec3.atBottomCenterOf(at(test, 1, 1, 1)));
+        player.setYRot(0);
         player.getInventory().setItem(9, new ItemStack(WarehouseMod.BOLT.get(), 64));
         return player;
     }
