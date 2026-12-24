@@ -353,6 +353,26 @@ state("landing_gate", variants={f"facing={facing},open={opened}":
       baked(EMPTY if opened == "true" else "landing_gate", y=angle)
       for facing, angle in ROTATIONS.items() for opened in ("true", "false")})
 
+model("freight_frame_cage", [box([x, 0, 0], [x + 1.5, 16, 4]) for x in (0, 4.5, 10, 14.5)]
+      + [box([0, y, 0], [16, y + 1.5, 4]) for y in (0, 14.5)], "racking")
+model("freight_frame_gate", [box([0, y, 0], [16, y + 2, 3], "paint") for y in (2, 7, 12)]
+      + [box([x, 0, 0], [x + 1.5, 16, 4]) for x in (0, 7.25, 14.5)], "racking", {"paint": "safety"})
+model("freight_frame_plate", [box([0, 0, 0], [16, 1, 16])], "deck")
+model("freight_frame_motor", [box([3, 8, 0], [13, 14, 4]), box([4, 10, 0], [12, 12, 1], "drive"),
+      box([5, 0, 1], [6, 8, 2], "cable"), box([10, 0, 1], [11, 8, 2], "cable")],
+      STEEL, {"drive": "safety", "cable": "strap"})
+frame_parts = [{"when": {"deck": "true"}, "apply": baked("freight_frame_plate")}]
+for facing, angle in ROTATIONS.items():
+    frame_parts.append({"when": {"motor": "true", "facing": facing}, "apply": baked("freight_frame_motor", y=angle)})
+    for landing, model_name in (("false", "freight_frame_cage"), ("true", "freight_frame_gate")):
+        frame_parts.append({"when": {"profile": "wall|left|right", "facing": facing, "landing": landing, "open": "false"},
+                            "apply": baked(model_name, y=angle)})
+    for corner, rotation in (("left", -90), ("right", 90)):
+        frame_parts.append({"when": {"profile": corner, "facing": facing},
+                            "apply": baked("freight_frame_cage", y=(angle + rotation) % 360)})
+for name in ("freight_frame", "freight_frame_root"):
+    state(name, multipart=frame_parts)
+
 
 model("shaft_enclosure", [box([0, 0, 0], [16, 16, 16])], "corrugated")
 state("shaft_enclosure", variants={"": baked("shaft_enclosure")})
@@ -522,7 +542,8 @@ names = {"i_beam": "Steel I-Beam", "steel_sheet": "Thin Steel Sheet", "bolt": "S
          "crate": "Pallet Crate", "pallet": "Pallet", "rack": "Pallet Rack Bay",
          "warehouse_guide": "Warehouse Building Guide", "freight_platform": "Freight Platform",
          "call_station": "Elevator Call Station", "elevator_winch": "Freight Elevator Winch", "high_bay_light": "High-Bay LED Light",
-         "elevator_frame": "Freight Elevator Frame Kit", "elevator_frame_base": "Prefab Freight Elevator", "elevator_hoist": "Elevator Motor and Cables"}
+         "elevator_frame": "Freight Elevator Frame Kit", "elevator_frame_base": "Prefab Freight Elevator", "elevator_hoist": "Elevator Motor and Cables",
+         "freight_frame": "Freight Elevator Frame", "freight_frame_root": "Freight Elevator"}
 lang = {"itemGroup.warehousemod.warehouse": "Warehouse Mod",
         "menu.warehousemod.fuel": "Fuel remaining",
         "menu.warehousemod.previous_floor": "Lower floor",
@@ -536,7 +557,7 @@ lang = {"itemGroup.warehousemod.warehouse": "Warehouse Mod",
         "menu.warehousemod.bundle": "Bulk Bundle"}
 for name in {*items, *names, *machine_colors, *panel_models, *("marking_" + pattern for pattern in PATTERNS)}:
     lang["item.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
-for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", "shaft_enclosure", "elevator_winch", "high_bay_light", "elevator_frame_base", "elevator_hoist", "personnel_door", *machine_colors}:
+for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", "shaft_enclosure", "elevator_winch", "high_bay_light", "elevator_frame_base", "elevator_hoist", "personnel_door", "freight_frame", "freight_frame_root", *machine_colors}:
     lang["block.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
 for name, value in {
     "needs_bolt": "You need a steel bolt to join these beams.",
@@ -549,7 +570,7 @@ for name, value in {
     "needs_bay": "This kit needs a clear, fully bolted 3×3 bay.",
     "door_unavailable": "Clear the doorway before closing it.",
     "rack_clearance": "Clear three blocks of height above solid flooring or a complete rack bay.",
-    "elevator_frame_clearance": "Face a clear 5-by-5 shaft from a three-wide floor edge, or use the kit on a parked prefab elevator with room above.",
+    "elevator_frame_clearance": "Use the kit on the middle floor block of a clear 3-by-3 space, or on a parked freight frame with room above.",
     "charge": "%s / %s FE",
     "pack_unavailable": "Lower and unload the equipment before packing it.",
     "no_transfer": "Align the forks with an accessible pallet or empty shelf.",

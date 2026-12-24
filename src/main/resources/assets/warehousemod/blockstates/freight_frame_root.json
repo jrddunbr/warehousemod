@@ -1,0 +1,223 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "deck": "true"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_plate"
+      }
+    },
+    {
+      "when": {
+        "motor": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_motor"
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "north",
+        "landing": "false",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage"
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "north",
+        "landing": "true",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_gate"
+      }
+    },
+    {
+      "when": {
+        "profile": "left",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "profile": "right",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motor": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_motor",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "east",
+        "landing": "false",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "east",
+        "landing": "true",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_gate",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "profile": "left",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage"
+      }
+    },
+    {
+      "when": {
+        "profile": "right",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motor": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_motor",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "south",
+        "landing": "false",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "south",
+        "landing": "true",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_gate",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "profile": "left",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "profile": "right",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motor": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_motor",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "west",
+        "landing": "false",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "profile": "wall|left|right",
+        "facing": "west",
+        "landing": "true",
+        "open": "false"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_gate",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "profile": "left",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "profile": "right",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "warehousemod:block/freight_frame_cage"
+      }
+    }
+  ]
+}

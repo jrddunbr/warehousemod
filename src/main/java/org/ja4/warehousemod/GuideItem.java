@@ -68,7 +68,7 @@ final class GuideItem extends Item {
         """
         FREIGHT ELEVATOR
 
-        Face the shaft and use a Frame Kit on the middle of a three-wide floor edge. Use more kits on the shaft to raise it. Power the base or overhead motor. Put call stations just outside each landing.
+        Use a Frame Kit on the center of a clear 3 × 3 floor. Stack kits to extend it. Power any frame block. Leave three-wide landings with three clear blocks above, and put call stations beside the gates.
 
         Right-click a landing to call. On the deck, right-click it for floor controls. Drivers use R/F.
         """);

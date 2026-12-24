@@ -119,7 +119,7 @@ final class MachineBlock extends Block implements EntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Machine machine) {
             if (kind == Kind.STATION) {
-                if (machine.controller == null) ElevatorBlocks.autoLink(server, machine, player);
+                if (!ElevatorBlocks.hasLinkedShaft(server, machine)) ElevatorBlocks.autoLink(server, machine, player);
                 if (!ElevatorBlocks.useStation(server, machine, player)) tell(player, "elevator_unavailable");
             } else if (player instanceof ServerPlayer serverPlayer) {
                 MachineMenu.open(serverPlayer, machine);
@@ -145,14 +145,14 @@ final class MachineBlock extends Block implements EntityBlock {
 
         Machine(BlockPos pos, BlockState state) {
             super(WarehouseMod.MACHINE_ENTITY.get(), pos, state);
-            Kind kind = ((MachineBlock) state.getBlock()).kind;
+            Kind kind = kind();
             energy = new PowerBuffer(this, kind == Kind.ELEVATOR ? 20_000 : 16_000, kind == Kind.GENERATOR);
             shaft = kind == Kind.ELEVATOR ? new ElevatorBlocks.Shaft(this) : null;
         }
 
         int burnPercent() { return duration > 0 ? Math.clamp((int) (100L * burn / duration), 0, 100) : 0; }
 
-        Kind kind() { return ((MachineBlock) getBlockState().getBlock()).kind; }
+        Kind kind() { return getBlockState().getBlock() instanceof MachineBlock machine ? machine.kind : Kind.ELEVATOR; }
         Direction facing() { return getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING); }
         boolean acceptsCapability(Direction side) { return kind() != Kind.STATION; }
 

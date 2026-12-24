@@ -91,6 +91,9 @@ final class Equipment extends Entity {
     }
 
     @Override
+    public float maxUpStep() { return 1 / 16.0f; }
+
+    @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> entry) {
         super.onSyncedDataUpdated(entry);
         if (KIND.equals(entry)) refreshDimensions();

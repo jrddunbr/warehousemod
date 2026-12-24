@@ -770,65 +770,99 @@ final class WarehouseGameTests {
     private static void prefabElevator(GameTestHelper test) {
         ServerLevel level = test.getLevel();
         Player player = builder(test);
-        BlockPos base = at(test, 6, 1, 5);
-        BlockPos lobby = base.north();
-        BlockPos center = base.south(2);
+        BlockPos center = at(test, 6, 1, 6);
+        BlockPos base = center.north().east();
+        BlockPos lobby = center.north(2).below();
         ItemStack frames = new ItemStack(WarehouseMod.catalogItem("elevator_frame"), 2);
         for (int side = -2; side <= 2; side++) {
             level.setBlockAndUpdate(lobby.east(side), Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(lobby.east(side).above(4), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(lobby.north().east(side), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(center.south(2).east(side).above(3),
+                Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, SlabType.TOP));
         }
-        test.assertTrue(place(player, frames, lobby, Direction.UP).consumesAction(), "The first frame installs the shaft and car at the lobby edge");
-        BlockPos firstMotor = center.above(5);
-        BlockPos topMotor = center.above(9);
-        test.assertTrue(level.getBlockState(firstMotor).is(WarehouseMod.HOIST.get()), "The first frame includes an overhead motor");
-        level.setBlockAndUpdate(topMotor, Blocks.STONE.defaultBlockState());
-        BlockPos frameSide = center.east(2).above();
+        level.setBlockAndUpdate(center.south(2), Blocks.STONE.defaultBlockState());
+        test.assertTrue(place(player, frames, center.below(), Direction.UP).consumesAction(),
+            "The first frame places directly on the center of the floor");
+        test.assertTrue(level.getBlockState(base).is(WarehouseMod.FRAME_ROOT.get()) && level.getBlockState(center).getValue(ElevatorBlocks.Frame.DECK),
+            "The frame itself houses the shaft and includes the platform");
+        BlockPos frameSide = center.east().above();
+        var edge = level.getBlockState(frameSide).getCollisionShape(level, frameSide);
+        test.assertTrue(edge.max(Direction.Axis.X) - edge.min(Direction.Axis.X) == 0.25
+            && level.getBlockState(frameSide.east()).isAir(), "The quarter-block frame stays inside the 3-by-3 footprint");
+
+        BlockPos obstruction = center.above(7);
+        level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
         test.assertTrue(place(player, frames, frameSide, Direction.EAST) == InteractionResult.FAIL && frames.getCount() == 1,
             "An obstructed extension leaves the first frame and the kit intact");
-        level.removeBlock(topMotor, false);
+        level.removeBlock(obstruction, false);
         test.assertTrue(place(player, frames, frameSide, Direction.EAST).consumesAction() && frames.isEmpty(),
             "Clicking a frame from the side adds four blocks of shaft");
-        test.assertTrue(level.getBlockState(firstMotor).isAir() && level.getBlockState(topMotor).is(WarehouseMod.HOIST.get()),
-            "The motor and cables relocate to the new roof");
+        test.assertTrue(level.getBlockState(center.north().above(7)).getValue(ElevatorBlocks.Frame.MOTOR)
+            && !level.getBlockState(center.north().above(3)).getValue(ElevatorBlocks.Frame.MOTOR),
+            "The built-in motor moves to the top without occupying extra blocks");
         var controller = machine(level, base);
-        test.assertTrue(level.getCapability(Capabilities.Energy.BLOCK, topMotor, Direction.UP) == controller.energy,
-            "The overhead motor shares the controller's power buffer");
+        test.assertTrue(level.getCapability(Capabilities.Energy.BLOCK, frameSide, Direction.EAST) == controller.energy
+            && level.getCapability(Capabilities.Energy.BLOCK, frameSide.above(4), Direction.EAST) == controller.energy,
+            "Frame blocks on different levels share the shaft's power buffer");
+        level.setBlockAndUpdate(frameSide.east(), WarehouseMod.GENERATOR.get().defaultBlockState());
+        machine(level, frameSide.east()).energy.restore(1000);
 
         BlockPos bottomStation = lobby.east(2).above();
-        BlockPos topStation = lobby.west(2).above(5);
-        for (BlockPos station : List.of(bottomStation, topStation)) {
-            test.assertTrue(place(player, new ItemStack(WarehouseMod.STATION.asItem()), station.below(), Direction.UP).consumesAction()
-                && base.equals(machine(level, station).controller), "Outside floor controls automatically link to the prefab shaft");
-        }
-        BlockPos bottomGate = base.above();
-        BlockPos topGate = base.above(5);
+        test.assertTrue(place(player, new ItemStack(WarehouseMod.STATION.asItem()), bottomStation.below(), Direction.UP).consumesAction()
+            && base.equals(machine(level, bottomStation).controller), "A hall station links regardless of its orientation");
+        BlockPos bottomGate = center.north();
+        BlockPos topGate = center.south().above(4);
         test.assertTrue(level.getBlockState(bottomGate).getValue(BlockStateProperties.OPEN), "The parked elevator opens to the lower lobby");
-        test.assertFalse(level.getBlockState(topGate).getValue(BlockStateProperties.OPEN), "The upper gate protects the empty shaft");
-        controller.energy.restore(800);
-        test.assertTrue(ElevatorBlocks.useStation(level, machine(level, topStation), player), "The outside control calls the elevator");
-        test.assertFalse(level.getBlockState(bottomGate).getValue(BlockStateProperties.OPEN), "The lower gate closes before departure");
-        test.runAtTickTime(12, () -> {
+        test.assertTrue(level.getBlockState(topGate).getValue(ElevatorBlocks.Frame.LANDING)
+            && !level.getBlockState(topGate).getValue(BlockStateProperties.OPEN), "The shaft detects the upper slab landing without a station");
+        test.assertFalse(level.getBlockState(center.south()).getValue(ElevatorBlocks.Frame.LANDING),
+            "A block obstructing the lower rear landing keeps that end caged");
+        BlockPos parking = lobby.north().above();
+        test.assertTrue(place(player, new ItemStack(WarehouseMod.catalogItem("forklift")), parking.below(), Direction.UP).consumesAction(),
+            "A forklift deploys on the landing");
+        Equipment truck = level.getEntitiesOfClass(Equipment.class, new AABB(parking)).getFirst();
+        truck.setYRot(0);
+        truck.charge(1000);
+        ServerPlayer driver = test.makeMockServerPlayerInLevel();
+        driver.setPos(Vec3.atBottomCenterOf(parking.west(2)));
+        test.assertTrue(driver.startRiding(truck), "The operator mounts the forklift from the landing");
+        driver.setLastClientInput(new Input(true, false, false, false, false, false, false));
+        test.runAtTickTime(26, () -> {
+            test.assertTrue(controller.energy.getAmountAsInt() >= 800, "A generator beside an ordinary frame powers the car");
+            driver.setLastClientInput(Input.EMPTY);
+            test.assertTrue(ElevatorBlocks.onPlatform(level, truck), "A forklift can drive straight onto the thin platform from the floor");
+            test.assertTrue(ElevatorBlocks.requestFromPlatform(level, truck, true), "The car can travel to a floor without its own station");
+            test.assertFalse(level.getBlockState(bottomGate).getValue(BlockStateProperties.OPEN), "The lower gate closes before departure");
+        });
+        test.runAtTickTime(38, () -> {
             var saved = controller.saveWithoutMetadata(level.registryAccess());
             level.removeBlockEntity(base);
             var restored = new MachineBlock.Machine(base, level.getBlockState(base));
             restored.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
             level.setBlockEntity(restored);
         });
-        test.runAtTickTime(45, () -> {
-            test.assertTrue(level.getBlockState(center.above(4)).is(WarehouseMod.PLATFORM.get()), "The car arrives flush with the upper floor after reload");
+        test.runAtTickTime(65, () -> {
+            test.assertTrue(level.getBlockState(center.above(4)).getValue(ElevatorBlocks.Frame.DECK), "The car arrives at the upper floor after reload");
+            test.assertTrue(Math.abs(truck.getY() - center.above(4).getY() - 1 / 16.0) < 0.001 && driver.getVehicle() == truck,
+                "The same forklift and driver arrive at the upper landing");
             test.assertTrue(level.getBlockState(topGate).getValue(BlockStateProperties.OPEN), "The gate opens at the upper landing");
-            test.assertFalse(level.getBlockState(topGate.south(4)).getValue(BlockStateProperties.OPEN), "The opposite gate stays closed without a landing floor");
+            test.assertFalse(level.getBlockState(topGate.north(2)).getValue(ElevatorBlocks.Frame.LANDING), "The opposite end stays caged without a landing floor");
             test.assertTrue(ElevatorBlocks.useStation(level, machine(level, bottomStation), player), "The lower station can call the restored shaft");
         });
-        test.runAtTickTime(80, () -> {
-            test.assertTrue(level.getBlockState(center).is(WarehouseMod.PLATFORM.get()), "The elevator returns to the bottom landing");
-            level.destroyBlock(base, true);
-            test.assertTrue(level.getBlockState(topMotor).isAir() && level.getBlockState(topGate).isAir(),
-                "Dismantling the prefab removes its motor, panels, and gates");
-            test.assertTrue(itemCount(level, base, new ItemStack(WarehouseMod.catalogItem("elevator_frame"))) == 2,
-                "Dismantling recovers the frame kits");
-            test.succeed();
+        test.runAtTickTime(100, () -> {
+            try {
+                test.assertTrue(level.getBlockState(center).getValue(ElevatorBlocks.Frame.DECK), "The elevator returns to the bottom landing");
+                level.destroyBlock(base, true);
+                test.assertTrue(level.getBlockState(topGate).isAir() && level.getBlockState(center).isAir()
+                    && level.getBlockState(center.below()).isFaceSturdy(level, center.below(), Direction.UP),
+                    "Dismantling removes the prefab and keeps the original floor");
+                test.assertTrue(itemCount(level, base, new ItemStack(WarehouseMod.catalogItem("elevator_frame"))) == 2,
+                    "Dismantling recovers the frame kits");
+                test.succeed();
+            } finally {
+                driver.stopRiding();
+                level.getServer().getPlayerList().remove(driver);
+            }
         });
     }
 

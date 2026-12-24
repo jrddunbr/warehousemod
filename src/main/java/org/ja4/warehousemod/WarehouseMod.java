@@ -54,6 +54,10 @@ public final class WarehouseMod {
         PersonnelDoorBlock::new, WarehouseMod::steel);
     static final DeferredBlock<MachineBlock> PREFAB_BASE = BLOCKS.registerBlock("elevator_frame_base",
         p -> new MachineBlock(p, MachineBlock.Kind.ELEVATOR), p -> steel(p).noLootTable());
+    static final DeferredBlock<ElevatorBlocks.Frame> FRAME_ROOT = BLOCKS.registerBlock("freight_frame_root",
+        p -> new ElevatorBlocks.Frame(p, true), p -> steel(p).noLootTable());
+    static final DeferredBlock<ElevatorBlocks.Frame> FRAME = BLOCKS.registerBlock("freight_frame",
+        p -> new ElevatorBlocks.Frame(p, false), p -> steel(p).strength(-1, 1200).noLootTable());
     static final DeferredBlock<ElevatorBlocks.Part> HOIST = BLOCKS.registerBlock("elevator_hoist",
         p -> new ElevatorBlocks.Part(p, false), p -> steel(p).strength(-1, 1200).noLootTable());
     static final DeferredBlock<ElevatorBlocks.Part> SHAFT_WALL = BLOCKS.registerBlock("shaft_enclosure",
@@ -69,10 +73,10 @@ public final class WarehouseMod {
         BLOCK_ENTITIES.register("cargo", () -> new BlockEntityType<>(CargoBlock.Storage::new, PALLET_BLOCK.get(), RACK.get()));
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlock.Machine>> MACHINE_ENTITY =
         BLOCK_ENTITIES.register("machine", () -> new BlockEntityType<>(MachineBlock.Machine::new,
-            GENERATOR.get(), DOCK.get(), ELEVATOR.get(), STATION.get(), PREFAB_BASE.get()));
+            GENERATOR.get(), DOCK.get(), ELEVATOR.get(), STATION.get(), PREFAB_BASE.get(), FRAME_ROOT.get()));
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ElevatorBlocks.Link>> ELEVATOR_PART =
         BLOCK_ENTITIES.register("elevator_part", () -> new BlockEntityType<>(ElevatorBlocks.Link::new,
-            PLATFORM.get(), GATE.get(), SHAFT_WALL.get(), HOIST.get()));
+            PLATFORM.get(), GATE.get(), SHAFT_WALL.get(), HOIST.get(), FRAME.get()));
 
     static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MACHINE_MENU = MENUS.register("machine",
         () -> new MenuType<>(MachineMenu::new, FeatureFlags.DEFAULT_FLAGS));
