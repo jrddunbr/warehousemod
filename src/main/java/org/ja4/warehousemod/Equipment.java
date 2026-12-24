@@ -55,8 +55,8 @@ final class Equipment extends Entity {
     enum Kind {
         JACK("pallet_jack", 0, 0.07, false, 0, 0),
         FORKLIFT("forklift", 4, 0.145, false, 10, 10),
-        COMPACT_LIFT("compact_scissor_lift", 3, 0.09, true, 1, 2),
-        TALL_LIFT("tall_scissor_lift", 6, 0.075, true, 1, 2);
+        COMPACT_LIFT("compact_scissor_lift", 3, 0.135, true, 1, 2),
+        TALL_LIFT("tall_scissor_lift", 6, 0.1125, true, 1, 2);
 
         final String id;
         final int rise;
@@ -306,7 +306,8 @@ final class Equipment extends Entity {
     private void extend(ServerLevel level) {
         float height = extension();
         if (Math.abs(target - height) < 0.001) return;
-        float next = (float) (height + Math.clamp(target - height, -0.10, 0.10));
+        double step = kind().basket ? 0.20 : 0.10;
+        float next = (float) (height + Math.clamp(target - height, -step, step));
         int raiseCost = kind().raiseCost;
         if (next > height && (energy() < raiseCost || !onGround())) return;
         Vec3 center = position().add(0, next + (kind().basket ? 0.72 : 0.45), 0);

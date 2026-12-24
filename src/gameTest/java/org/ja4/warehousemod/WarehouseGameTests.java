@@ -316,25 +316,21 @@ final class WarehouseGameTests {
         place(operator, new ItemStack(WarehouseMod.catalogItem("tall_scissor_lift")), pos.below(), Direction.UP);
         Equipment lift = level.getEntitiesOfClass(Equipment.class, new AABB(pos)).getFirst();
         lift.setOnGround(true);
-        lift.charge(120);
+        lift.charge(60);
         test.assertTrue(operator.startRiding(lift), "A player can board a scissor lift");
         lift.positionRider(operator);
         lift.receive(Equipment.Controls.UP);
-        for (int time : new int[]{15, 30, 45, 60}) {
-            test.runAtTickTime(time, () -> lift.receive(Equipment.Controls.UP));
-        }
-        test.runAtTickTime(70, () -> {
-            test.assertTrue(Math.abs(lift.extension() - 6) < 0.01, "The tall lift reaches six blocks");
+        test.runAtTickTime(15, () -> lift.receive(Equipment.Controls.UP));
+        test.runAtTickTime(35, () -> {
+            test.assertTrue(Math.abs(lift.extension() - 6) < 0.01, "The tall lift reaches six blocks in about 30 ticks");
             test.assertTrue(operator.getY() > lift.getY() + 6, "The operator rides up on the platform");
-            test.assertTrue(lift.energy() == 0, "A six-block ascent costs 120 FE");
+            test.assertTrue(lift.energy() == 0, "A six-block ascent costs 60 FE");
             lift.receive(Equipment.Controls.DOWN);
         });
-        for (int time : new int[]{85, 100, 115, 130}) {
-            test.runAtTickTime(time, () -> lift.receive(Equipment.Controls.DOWN));
-        }
-        test.runAtTickTime(140, () -> {
+        test.runAtTickTime(50, () -> lift.receive(Equipment.Controls.DOWN));
+        test.runAtTickTime(70, () -> {
             try {
-                test.assertTrue(lift.stowed(), "The depleted lift can lower and stow");
+                test.assertTrue(lift.stowed(), "The depleted lift lowers and stows in about 30 ticks");
                 test.succeed();
             } finally {
                 operator.stopRiding();
@@ -365,7 +361,7 @@ final class WarehouseGameTests {
             double start = lift.getZ();
             lift.tick();
             double normalSpeed = lift.getZ() - start;
-            test.assertTrue(Math.abs(normalSpeed - 0.09) < 0.001, "The raised lift drives at full speed exactly halfway up");
+            test.assertTrue(Math.abs(normalSpeed - 0.135) < 0.001, "The raised lift drives at full speed exactly halfway up");
             test.assertTrue(lift.energy() == 999, "Scissor lift travel costs 1 FE per moving tick");
 
             state.putFloat("Extension", 2.75f);
