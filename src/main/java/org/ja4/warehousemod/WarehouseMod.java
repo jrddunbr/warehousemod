@@ -48,6 +48,12 @@ public final class WarehouseMod {
     static final DeferredBlock<MachineBlock> ELEVATOR = machine("elevator_controller", MachineBlock.Kind.ELEVATOR);
     static final DeferredBlock<MachineBlock> STATION = machine("call_station", MachineBlock.Kind.STATION);
     static final DeferredBlock<Block> WINCH = BLOCKS.registerBlock("elevator_winch", Block::new, WarehouseMod::steel);
+    static final DeferredBlock<HighBayLight> HIGH_BAY_LIGHT = BLOCKS.registerBlock("high_bay_light", HighBayLight::new,
+        p -> steel(p).strength(1).lightLevel(state -> 15));
+    static final DeferredBlock<MachineBlock> PREFAB_BASE = BLOCKS.registerBlock("elevator_frame_base",
+        p -> new MachineBlock(p, MachineBlock.Kind.ELEVATOR), p -> steel(p).noLootTable());
+    static final DeferredBlock<ElevatorBlocks.Part> HOIST = BLOCKS.registerBlock("elevator_hoist",
+        p -> new ElevatorBlocks.Part(p, false), p -> steel(p).strength(-1, 1200).noLootTable());
     static final DeferredBlock<ElevatorBlocks.Part> SHAFT_WALL = BLOCKS.registerBlock("shaft_enclosure",
         p -> new ElevatorBlocks.Part(p, false), p -> steel(p).strength(-1, 1200).noLootTable());
     static final DeferredBlock<ElevatorBlocks.Part> PLATFORM = BLOCKS.registerBlock("freight_platform",
@@ -61,9 +67,10 @@ public final class WarehouseMod {
         BLOCK_ENTITIES.register("cargo", () -> new BlockEntityType<>(CargoBlock.Storage::new, PALLET_BLOCK.get(), RACK.get()));
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlock.Machine>> MACHINE_ENTITY =
         BLOCK_ENTITIES.register("machine", () -> new BlockEntityType<>(MachineBlock.Machine::new,
-            GENERATOR.get(), DOCK.get(), ELEVATOR.get(), STATION.get()));
+            GENERATOR.get(), DOCK.get(), ELEVATOR.get(), STATION.get(), PREFAB_BASE.get()));
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ElevatorBlocks.Link>> ELEVATOR_PART =
-        BLOCK_ENTITIES.register("elevator_part", () -> new BlockEntityType<>(ElevatorBlocks.Link::new, PLATFORM.get(), GATE.get(), SHAFT_WALL.get()));
+        BLOCK_ENTITIES.register("elevator_part", () -> new BlockEntityType<>(ElevatorBlocks.Link::new,
+            PLATFORM.get(), GATE.get(), SHAFT_WALL.get(), HOIST.get()));
 
     static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MACHINE_MENU = MENUS.register("machine",
         () -> new MenuType<>(MachineMenu::new, FeatureFlags.DEFAULT_FLAGS));
@@ -94,7 +101,8 @@ public final class WarehouseMod {
         }
         catalog("warehouse_guide", ITEMS.registerItem("warehouse_guide", GuideItem::new, p -> p.stacksTo(1)));
         catalog("rack", ITEMS.registerItem("rack", CargoBlock.RackItem::new));
-        for (var block : java.util.List.of(BEAM, GENERATOR, DOCK, ELEVATOR, STATION, WINCH)) {
+        catalog("elevator_frame", ITEMS.registerItem("elevator_frame", ElevatorBlocks.FrameItem::new));
+        for (var block : java.util.List.of(BEAM, GENERATOR, DOCK, ELEVATOR, STATION, WINCH, HIGH_BAY_LIGHT)) {
             catalog(block.getId().getPath(), ITEMS.registerSimpleBlockItem(block));
         }
         TABS.register("warehouse", () -> CreativeModeTab.builder()
@@ -124,6 +132,7 @@ public final class WarehouseMod {
             (machine, side) -> machine.acceptsCapability(side) ? machine.energy : null);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, BAY_ENTITY.get(),
             (part, side) -> part.powerPort());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ELEVATOR_PART.get(), (part, side) -> part.powerPort());
     }
 
     static void overlay(net.minecraft.world.entity.player.Player player, Component message) {

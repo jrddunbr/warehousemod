@@ -3,7 +3,11 @@ package org.ja4.warehousemod;
 import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -12,8 +16,12 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -39,8 +47,61 @@ final class ElevatorBlocks {
     private static final int MAX_RISE = 24;
     private static final int STEP_TICKS = 5;
     private static final int FE_PER_BLOCK = 100;
+    private static final int FRAME_HEIGHT = 4;
+    private static final int MAX_FRAMES = MAX_RISE / FRAME_HEIGHT + 1;
 
     private ElevatorBlocks() { }
+
+    static void autoLink(ServerLevel level, MachineBlock.Machine station, Player player) {
+        BlockPos pos = station.getBlockPos();
+        var nearby = new HashSet<Shaft>();
+        for (BlockPos cell : BlockPos.betweenClosed(pos.offset(-6, 0, -6), pos.offset(6, 0, 6))) {
+            if (level.isLoaded(cell) && level.getBlockEntity(cell) instanceof Link part) {
+                Shaft shaft = part.shaft(level);
+                if (shaft != null && shaft.frames > 0 && shaft.prefabStationPosition(pos)) nearby.add(shaft);
+            }
+        }
+        nearby.stream().sorted(Comparator.comparingDouble(shaft -> shaft.root().distSqr(pos)))
+            .anyMatch(shaft -> link(level, shaft.root(), station, player));
+    }
+
+    static final class FrameItem extends Item {
+        FrameItem(Properties properties) { super(properties); }
+
+        @Override
+        public InteractionResult useOn(UseOnContext context) {
+            if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+            Player player = context.getPlayer();
+            if (player == null) return InteractionResult.FAIL;
+            BlockPos clicked = context.getClickedPos();
+            BlockEntity clickedEntity = level.getBlockEntity(clicked);
+            Shaft shaft = clickedEntity instanceof Link part ? part.shaft(level)
+                : clickedEntity instanceof MachineBlock.Machine machine ? machine.shaft : null;
+
+            if (shaft != null) {
+                if (shaft.frames == 0 || !shaft.canAddFrame(level, player)) return badPlacement(player);
+            } else {
+                if (context.getClickedFace() != Direction.UP) return badPlacement(player);
+                Direction front = context.getHorizontalDirection();
+                BlockPos root = clicked.relative(front);
+                BlockState state = WarehouseMod.PREFAB_BASE.get().defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, front);
+                var base = new MachineBlock.Machine(root, state).shaft;
+                if (!base.canStartPrefab(level, player)) return badPlacement(player);
+                level.setBlockAndUpdate(root, state);
+                shaft = shaft(level, root);
+                if (shaft == null) return badPlacement(player);
+            }
+            shaft.addFrame(level);
+            context.getItemInHand().consume(1, player);
+            return InteractionResult.SUCCESS;
+        }
+
+        private static InteractionResult badPlacement(Player player) {
+            MachineBlock.tell(player, "elevator_frame_clearance");
+            return InteractionResult.FAIL;
+        }
+    }
 
     static boolean link(ServerLevel level, BlockPos root, MachineBlock.Machine station, Player player) {
         Shaft shaft = shaft(level, root);
@@ -138,6 +199,12 @@ final class ElevatorBlocks {
         }
 
         @Override
+        protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                InteractionHand hand, BlockHitResult hit) {
+            return stack.getItem() instanceof FrameItem ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
+
+        @Override
         public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
             return level instanceof ServerLevel && type == WarehouseMod.ELEVATOR_PART.get()
                 ? (world, pos, block, entity) -> ((Link) entity).tick((ServerLevel) world) : null;
@@ -152,6 +219,12 @@ final class ElevatorBlocks {
         Shaft shaft(ServerLevel level) {
             Shaft shaft = root == null ? null : ElevatorBlocks.shaft(level, root);
             return shaft != null && shaft.id.equals(id) ? shaft : null;
+        }
+
+        PowerBuffer powerPort() {
+            if (!getBlockState().is(WarehouseMod.HOIST.get()) || !(level instanceof ServerLevel server)) return null;
+            Shaft shaft = shaft(server);
+            return shaft == null ? null : shaft.owner.energy;
         }
 
         void tick(ServerLevel level) {
@@ -180,12 +253,14 @@ final class ElevatorBlocks {
         private final MachineBlock.Machine owner;
         private UUID id = UUID.randomUUID();
         private final TreeSet<Integer> stops = new TreeSet<>();
+        private final Map<Integer, BlockPos> prefabStations = new HashMap<>();
         private int height;
         private int target;
         private boolean installed;
         private boolean enclosed;
         private int enclosureTop;
         private int nextStep;
+        private int frames;
 
         Shaft(MachineBlock.Machine owner) {
             this.owner = owner;
@@ -240,7 +315,57 @@ final class ElevatorBlocks {
         }
 
         private boolean installedWinch(ServerLevel level) {
+            if (frames > 0) {
+                BlockPos hoist = hoist(frames);
+                return owns(level, hoist) && level.getBlockState(hoist).is(WarehouseMod.HOIST.get());
+            }
             return level.getBlockState(root().below()).is(WarehouseMod.WINCH.get());
+        }
+
+        private int frameTop(int count) { return root().getY() + count * FRAME_HEIGHT; }
+
+        private BlockPos hoist(int count) { return shellPos(frameTop(count) + 1, 2, 0); }
+
+        private List<BlockPos> entranceThreshold() {
+            int base = root().getY();
+            return List.of(shellPos(base, 0, -1), shellPos(base, 0, 1));
+        }
+
+        private boolean canStartPrefab(ServerLevel level, Player player) {
+            return canFill(level, List.of(root()), player) && floorAcross(level, root().getY(), -1)
+                && entranceThreshold().stream().allMatch(pos -> usable(level, pos)
+                    && (fullWall(level, pos) || canFill(level, List.of(pos), player)))
+                && canAddFrame(level, player);
+        }
+
+        private boolean canAddFrame(ServerLevel level, Player player) {
+            if (moving() || frames >= MAX_FRAMES) return false;
+            int next = frames + 1;
+            if (!canEnclose(level, player, stops, enclosure(frameTop(next) - 2))
+                || !canFill(level, List.of(hoist(next)), player)) return false;
+            for (int y = frames == 0 ? root().getY() : frameTop(frames) + 1; y <= frameTop(next); y++) {
+                for (BlockPos pos : deck(y)) {
+                    if (frames > 0 && pos.equals(hoist(frames)) && owns(level, pos)) continue;
+                    if (!canFill(level, List.of(pos), player)) return false;
+                }
+            }
+            return true;
+        }
+
+        private void addFrame(ServerLevel level) {
+            if (frames == 0) {
+                setDeck(level, height);
+                for (BlockPos pos : entranceThreshold()) {
+                    if (!fullWall(level, pos)) put(level, pos, WarehouseMod.SHAFT_WALL.get().defaultBlockState());
+                }
+                installed = true;
+            } else if (owns(level, hoist(frames))) {
+                clear(level, hoist(frames));
+            }
+            frames++;
+            installEnclosure(level, stops, enclosure(frameTop(frames) - 2));
+            put(level, hoist(frames), WarehouseMod.HOIST.get().defaultBlockState());
+            owner.setChanged();
         }
 
         private boolean fullWall(ServerLevel level, BlockPos pos) {
@@ -248,7 +373,8 @@ final class ElevatorBlocks {
         }
 
         private boolean readyEnclosure(ServerLevel level) {
-            return enclosure(stops.isEmpty() ? height : stops.last()).stream()
+            int highest = frames > 0 ? frameTop(frames) - 2 : stops.isEmpty() ? height : stops.last();
+            return enclosure(highest).stream()
                 .allMatch(pos -> usable(level, pos) && (owns(level, pos) || fullWall(level, pos)));
         }
 
@@ -289,16 +415,31 @@ final class ElevatorBlocks {
         }
 
         private boolean boardingFloor(ServerLevel level, int height, int depth) {
+            return floorAcross(level, height, depth)
+                && (frames == 0 || floorAcross(level, height, depth == 0 ? -1 : 5));
+        }
+
+        private boolean floorAcross(ServerLevel level, int height, int depth) {
             for (int side = -1; side <= 1; side++) {
                 BlockPos floor = shellPos(height, depth, side);
-                if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) return false;
+                if (!usable(level, floor) || !level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) return false;
             }
             return true;
         }
 
-        private BlockPos stationAt(int y) { return root().atY(y + 1).relative(right(), -2); }
+        private BlockPos stationAt(int y) {
+            return frames > 0 ? prefabStations.get(y) : root().atY(y + 1).relative(right(), -2);
+        }
+
+        private boolean prefabStationPosition(BlockPos pos) {
+            int depth = depth(pos);
+            int side = (pos.getX() - root().getX()) * right().getStepX() + (pos.getZ() - root().getZ()) * right().getStepZ();
+            return Math.abs(side) <= 2 && (depth >= -2 && depth < 0 || depth > 4 && depth <= 6
+                || Math.abs(side) == 2 && (depth == 0 || depth == 4));
+        }
 
         private boolean addStation(ServerLevel level, MachineBlock.Machine station, Player player) {
+            if (frames > 0) return addPrefabStation(level, station, player);
             int y = station.getBlockPos().getY() - 1;
             if (y < root().getY() || y > root().getY() + MAX_RISE || station.facing() != front()
                 || !stationAt(y).equals(station.getBlockPos()) || moving()) return false;
@@ -323,6 +464,27 @@ final class ElevatorBlocks {
             }
             installEnclosure(level, expanded, perimeter);
             stops.add(y);
+            station.controller = root();
+            station.controllerId = id;
+            station.setChanged();
+            owner.setChanged();
+            return true;
+        }
+
+        private boolean addPrefabStation(ServerLevel level, MachineBlock.Machine station, Player player) {
+            BlockPos pos = station.getBlockPos();
+            int y = pos.getY() - 1;
+            if (moving() || !prefabStationPosition(pos) || !installedWinch(level) || y < root().getY()
+                || y > Math.min(root().getY() + MAX_RISE, frameTop(frames) - 3)
+                || !pos.equals(prefabStations.get(y)) && (stops.size() >= 4 || stops.stream().anyMatch(stop -> Math.abs(stop - y) < 3))
+                || !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+                || !boardingFloor(level, y, depth(pos) <= 0 ? 0 : 4)) return false;
+
+            List<BlockPos> opening = gates(y, true);
+            if (!canEnclose(level, player, List.of(y), opening)) return false;
+            stops.add(y);
+            prefabStations.put(y, pos.immutable());
+            for (BlockPos part : opening) put(level, part, gateState(part, height == y && boardingFloor(level, y, depth(part))));
             station.controller = root();
             station.controllerId = id;
             station.setChanged();
@@ -454,9 +616,10 @@ final class ElevatorBlocks {
             if (Math.floorMod(level.getGameTime() + root().asLong(), 20) == 0) {
                 for (int stop : List.copyOf(stops)) {
                     BlockPos pos = stationAt(stop);
-                    if (level.isLoaded(pos) && (!(level.getBlockEntity(pos) instanceof MachineBlock.Machine station)
+                    if (pos == null || level.isLoaded(pos) && (!(level.getBlockEntity(pos) instanceof MachineBlock.Machine station)
                         || !id.equals(station.controllerId))) removeStation(level, stop);
                 }
+                if (frames > 0 && !moving() && gateClear(level)) setGate(level, height, true);
             }
             if (!moving() || --nextStep > 0) return;
             nextStep = STEP_TICKS;
@@ -512,6 +675,7 @@ final class ElevatorBlocks {
 
         private void removeStation(ServerLevel level, int stop) {
             if (!stops.remove(stop)) return;
+            prefabStations.remove(stop);
             for (BlockPos pos : gates(stop, enclosed)) {
                 if (!owns(level, pos)) continue;
                 if (enclosed) put(level, pos, WarehouseMod.SHAFT_WALL.get().defaultBlockState());
@@ -526,8 +690,19 @@ final class ElevatorBlocks {
                 if (owns(level, pos)) clear(level, pos);
             }
             if (enclosed) {
-                for (BlockPos pos : enclosure(Math.max(root().getY(), enclosureTop))) {
+                int highest = frames > 0 ? frameTop(frames) - 2 : Math.max(root().getY(), enclosureTop);
+                for (BlockPos pos : enclosure(highest)) {
                     if (owns(level, pos)) clear(level, pos);
+                }
+            }
+            if (frames > 0) {
+                BlockPos hoist = hoist(frames);
+                if (owns(level, hoist)) clear(level, hoist);
+                for (BlockPos threshold : entranceThreshold()) {
+                    if (owns(level, threshold)) clear(level, threshold);
+                }
+                if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS)) {
+                    Block.popResource(level, root(), new ItemStack(WarehouseMod.catalogItem("elevator_frame"), frames));
                 }
             }
             for (int stop : stops) {
@@ -535,7 +710,7 @@ final class ElevatorBlocks {
                     if (owns(level, pos)) clear(level, pos);
                 }
                 BlockPos station = stationAt(stop);
-                if (level.isLoaded(station) && level.getBlockEntity(station) instanceof MachineBlock.Machine machine
+                if (station != null && level.isLoaded(station) && level.getBlockEntity(station) instanceof MachineBlock.Machine machine
                     && id.equals(machine.controllerId)) {
                     machine.controller = null;
                     machine.controllerId = null;
@@ -552,6 +727,10 @@ final class ElevatorBlocks {
             output.putBoolean("Installed", installed);
             output.putBoolean("Enclosed", enclosed);
             output.putInt("EnclosureTop", enclosureTop);
+            if (frames > 0) {
+                output.putInt("Frames", frames);
+                output.store("PrefabStations", BlockPos.CODEC.listOf(), List.copyOf(prefabStations.values()));
+            }
         }
 
         void load(ValueInput input) {
@@ -562,6 +741,10 @@ final class ElevatorBlocks {
             installed = input.getBooleanOr("Installed", false);
             enclosed = input.getBooleanOr("Enclosed", false);
             enclosureTop = Math.clamp(input.getIntOr("EnclosureTop", base), base, base + MAX_RISE);
+            frames = Math.clamp(input.getIntOr("Frames", 0), 0, MAX_FRAMES);
+            prefabStations.clear();
+            input.read("PrefabStations", BlockPos.CODEC.listOf()).orElse(List.of()).forEach(pos ->
+                prefabStations.put(pos.getY() - 1, pos));
             stops.clear();
             input.read("Stops", Codec.INT.listOf()).orElse(List.of()).stream()
                 .filter(stop -> stop >= base && stop <= base + MAX_RISE).distinct().limit(4).forEach(stops::add);

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warehousemod:high_bay_light"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "warehousemod:blocks/high_bay_light"
+}

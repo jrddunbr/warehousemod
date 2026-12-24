@@ -134,6 +134,7 @@ final class CargoBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
+        if (rack && stack.getItem() instanceof RackItem) return InteractionResult.PASS;
         if (!(stack.is(WarehouseMod.CRATE.get()) || stack.is(WarehouseMod.STRAPS.get()) || stack.is(WarehouseMod.WRENCH.get())
             || rack && stack.is(WarehouseMod.PALLET.get()))) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (level instanceof ServerLevel server) {
@@ -226,18 +227,26 @@ final class CargoBlock extends Block implements EntityBlock {
             if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
             Player player = context.getPlayer();
             if (player == null) return InteractionResult.FAIL;
+            BlockPos clicked = context.getClickedPos();
             Direction facing = context.getHorizontalDirection().getOpposite();
             Direction across = facing.getClockWise();
-            BlockPos center = context.getClickedPos().relative(context.getClickedFace());
+            BlockPos center = clicked.relative(context.getClickedFace());
             BlockPos root = center.relative(across.getOpposite());
+            Storage support = level.getBlockEntity(clicked) instanceof Storage part && part.rack() && !part.legacy() ? part : null;
+            boolean stacked = support != null;
+            if (stacked) {
+                facing = support.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+                across = support.across();
+                root = support.root().above(3);
+                if (!hasRackSupport(level, root, across)) return noRackClearance(player);
+            }
             for (BlockPos pos : rackCells(root, across, false)) {
                 if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || !level.getBlockState(pos).canBeReplaced()
-                    || pos.getY() == root.getY() && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+                    || !stacked && pos.getY() == root.getY() && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
                     || !player.mayUseItemAt(pos, Direction.UP, context.getItemInHand()) || !player.mayInteract(level, pos)
                     || !level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(pos), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty()) {
-                    WarehouseMod.overlay(player, Component.translatable("message.warehousemod.rack_clearance"));
-                    return InteractionResult.FAIL;
+                    return noRackClearance(player);
                 }
             }
             UUID rack = UUID.randomUUID();
@@ -250,6 +259,7 @@ final class CargoBlock extends Block implements EntityBlock {
                     level.setBlock(pos, block, UPDATE_ALL);
                     if (level.getBlockEntity(pos) instanceof Storage storage) {
                         storage.rackId = rack;
+                        storage.stacked = stacked && pos.equals(root);
                         storage.setChanged();
                     }
                 }
@@ -257,6 +267,19 @@ final class CargoBlock extends Block implements EntityBlock {
             context.getItemInHand().consume(1, player);
             return InteractionResult.SUCCESS;
         }
+
+        private static InteractionResult noRackClearance(Player player) {
+            WarehouseMod.overlay(player, Component.translatable("message.warehousemod.rack_clearance"));
+            return InteractionResult.FAIL;
+        }
+    }
+
+    private static boolean hasRackSupport(ServerLevel level, BlockPos root, Direction across) {
+        BlockPos lowerRoot = root.below(3);
+        return level.getBlockEntity(lowerRoot) instanceof Storage lower && lower.rack() && !lower.legacy()
+            && lower.root().equals(lowerRoot) && lower.across() == across
+            && rackCells(lowerRoot, across, false).stream().allMatch(pos ->
+                level.isLoaded(pos) && level.getBlockEntity(pos) instanceof Storage part && lower.sameRack(part));
     }
 
     private static List<BlockPos> rackCells(BlockPos root, Direction across, boolean legacy) {
@@ -270,6 +293,7 @@ final class CargoBlock extends Block implements EntityBlock {
     static final class Storage extends BlockEntity {
         private ItemStack pallet = ItemStack.EMPTY;
         private UUID rackId;
+        private boolean stacked;
         private ServerPlayer viewer;
         private boolean removing;
 
@@ -324,6 +348,12 @@ final class CargoBlock extends Block implements EntityBlock {
                 dropPallet(level);
                 level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
             } else if (root.equals(worldPosition)) {
+                if (stacked && rackCells(root.below(3), across(), false).stream().allMatch(level::isLoaded)
+                    && !hasRackSupport(level, root, across())) {
+                    dismantle(level, worldPosition, true);
+                    level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+                    return;
+                }
                 for (BlockPos cell : rackCells(root, across(), legacy())) {
                     if (level.isLoaded(cell) && (!(level.getBlockEntity(cell) instanceof Storage member) || !sameRack(member))) {
                         dismantle(level, worldPosition, false);
@@ -375,6 +405,7 @@ final class CargoBlock extends Block implements EntityBlock {
             super.saveAdditional(output);
             if (!pallet.isEmpty()) output.store("Pallet", ItemStack.CODEC, pallet);
             if (rackId != null) output.store("Rack", UUIDUtil.CODEC, rackId);
+            if (stacked) output.putBoolean("Stacked", true);
         }
 
         @Override
@@ -383,6 +414,7 @@ final class CargoBlock extends Block implements EntityBlock {
             pallet = input.read("Pallet", ItemStack.CODEC).filter(stack -> stack.is(WarehouseMod.PALLET.get()))
                 .map(stack -> stack.copyWithCount(1)).orElse(ItemStack.EMPTY);
             rackId = input.read("Rack", UUIDUtil.CODEC).orElse(null);
+            stacked = input.getBooleanOr("Stacked", false);
         }
     }
 

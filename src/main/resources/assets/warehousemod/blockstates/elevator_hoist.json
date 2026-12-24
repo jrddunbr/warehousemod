@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "warehousemod:block/elevator_hoist"
+    }
+  }
+}

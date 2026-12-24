@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:high_bay_light",
+    "count": 2
+  },
+  "ingredients": [
+    "minecraft:iron_chain",
+    "minecraft:glass_pane",
+    "minecraft:glowstone_dust",
+    "warehousemod:steel_sheet"
+  ]
+}

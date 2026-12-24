@@ -1,6 +1,7 @@
 package org.ja4.warehousemod;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -35,6 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -49,12 +51,15 @@ final class WarehouseGameTests {
         TESTS.put("equipment_spawn_collision", WarehouseGameTests::equipmentSpawnCollision);
         TESTS.put("sealed_pallet", WarehouseGameTests::pallet);
         TESTS.put("rack_removal", WarehouseGameTests::rack);
+        TESTS.put("stacked_rack", WarehouseGameTests::stackedRack);
+        TESTS.put("high_bay_light", WarehouseGameTests::highBayLight);
         TESTS.put("bulk_bundle_menu", WarehouseGameTests::bundle);
         TESTS.put("floor_markings", WarehouseGameTests::markings);
         TESTS.put("scissor_lift", WarehouseGameTests::scissor);
         TESTS.put("raised_scissor_travel", WarehouseGameTests::raisedScissorTravel);
         TESTS.put("generator_and_dock", WarehouseGameTests::power);
         TESTS.put("loaded_freight_elevator", WarehouseGameTests::elevator);
+        TESTS.put("prefab_freight_elevator", WarehouseGameTests::prefabElevator);
         TESTS.put("survival_recipes", WarehouseGameTests::recipes);
     }
 
@@ -330,6 +335,65 @@ final class WarehouseGameTests {
         }
     }
 
+    private static void stackedRack(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        Player player = builder(test);
+        BlockPos base = at(test, 5, 1, 5);
+        BlockPos upper = base.above(3);
+        ItemStack kits = new ItemStack(WarehouseMod.catalogItem("rack"), 3);
+        test.assertTrue(place(player, kits, base.below(), Direction.UP) == InteractionResult.SUCCESS, "A base rack installs on the floor");
+        CargoBlock.storage(level, base.above(2)).setPallet(loadedPallet());
+        player.setYRot(90);
+        level.setBlockAndUpdate(upper.east().above(2), Blocks.STONE.defaultBlockState());
+        test.assertTrue(place(player, kits, base.west(), Direction.NORTH) == InteractionResult.FAIL && kits.getCount() == 2,
+            "An obstruction prevents the whole upper bay from placing");
+        level.removeBlock(upper.east().above(2), false);
+        test.assertTrue(WarehouseMod.RACK.get().useItemOn(kits, level.getBlockState(base.west()), level, base.west(), player,
+            InteractionHand.MAIN_HAND, hit(base.west(), Direction.NORTH)) == InteractionResult.PASS,
+            "The rack passes the click through to the kit");
+        test.assertTrue(place(player, kits, base.west(), Direction.NORTH) == InteractionResult.SUCCESS && kits.getCount() == 1,
+            "Using the side of a loaded bay stacks another bay in its orientation");
+        for (int side = -1; side <= 1; side++) {
+            for (int tier = 0; tier < 3; tier++) {
+                var shelf = CargoBlock.storage(level, upper.east(side).above(tier));
+                test.assertTrue(shelf != null && shelf.available(), "Each higher shelf has its own pallet position");
+            }
+        }
+        level.destroyBlock(upper, true);
+        test.assertTrue(level.getBlockState(base.above(2)).is(WarehouseMod.RACK.get()), "Breaking the upper bay keeps the lower bay");
+        test.assertTrue(place(player, kits, base.above(2), Direction.UP) == InteractionResult.SUCCESS, "A new upper bay can be fitted");
+        CargoBlock.storage(level, upper).setPallet(loadedPallet());
+        level.destroyBlock(base, true);
+        test.runAtTickTime(25, () -> {
+            test.assertTrue(level.getBlockState(upper).isAir(), "A stacked bay dismantles when its support is removed");
+            test.assertTrue(itemCount(level, base, loadedPallet()) == 2, "Both pallets are recovered with their contents");
+            test.succeed();
+        });
+    }
+
+    private static void highBayLight(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        Player player = builder(test);
+        BlockPos ceiling = at(test, 5, 5, 5);
+        ItemStack lights = new ItemStack(WarehouseMod.HIGH_BAY_LIGHT.asItem(), 2);
+        test.assertFalse(place(player, lights, ceiling.below(2), Direction.UP).consumesAction(), "A light requires an overhead support");
+        level.setBlockAndUpdate(ceiling, Blocks.STONE.defaultBlockState());
+        test.assertTrue(place(player, lights, ceiling, Direction.DOWN).consumesAction(), "A light hangs from a solid ceiling");
+        BlockPos light = ceiling.below();
+        test.assertTrue(level.getBlockState(light).getLightEmission(level, light) == 15, "The fixture gives off maximum block light");
+        level.destroyBlock(ceiling, true);
+        test.assertTrue(level.getBlockState(light).isAir(), "Removing the ceiling detaches the fixture");
+
+        var bay = new BayBlock.Geometry(ceiling, Direction.Axis.Y);
+        for (BlockPos beam : bay.perimeter()) level.setBlockAndUpdate(beam, WarehouseMod.BEAM.get().defaultBlockState());
+        joinFrame(test, player, bay);
+        test.assertTrue(place(player, BayBlock.Kind.CEILING.kit(), bay.cell(1, -1), Direction.SOUTH).consumesAction(),
+            "The horizontal frame accepts a ceiling panel");
+        BlockPos panel = bay.cell(1, 1);
+        test.assertTrue(place(player, lights, panel, Direction.DOWN).consumesAction(), "A light hangs from a Warehouse ceiling panel");
+        test.succeed();
+    }
+
     private static void markings(GameTestHelper test) {
         ServerLevel level = test.getLevel();
         Player player = builder(test);
@@ -553,10 +617,75 @@ final class WarehouseGameTests {
         });
     }
 
+    private static void prefabElevator(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        Player player = builder(test);
+        BlockPos base = at(test, 6, 1, 5);
+        BlockPos lobby = base.north();
+        BlockPos center = base.south(2);
+        ItemStack frames = new ItemStack(WarehouseMod.catalogItem("elevator_frame"), 2);
+        for (int side = -2; side <= 2; side++) {
+            level.setBlockAndUpdate(lobby.east(side), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(lobby.east(side).above(4), Blocks.STONE.defaultBlockState());
+        }
+        test.assertTrue(place(player, frames, lobby, Direction.UP).consumesAction(), "The first frame installs the shaft and car at the lobby edge");
+        BlockPos firstMotor = center.above(5);
+        BlockPos topMotor = center.above(9);
+        test.assertTrue(level.getBlockState(firstMotor).is(WarehouseMod.HOIST.get()), "The first frame includes an overhead motor");
+        level.setBlockAndUpdate(topMotor, Blocks.STONE.defaultBlockState());
+        BlockPos frameSide = center.east(2).above();
+        test.assertTrue(place(player, frames, frameSide, Direction.EAST) == InteractionResult.FAIL && frames.getCount() == 1,
+            "An obstructed extension leaves the first frame and the kit intact");
+        level.removeBlock(topMotor, false);
+        test.assertTrue(place(player, frames, frameSide, Direction.EAST).consumesAction() && frames.isEmpty(),
+            "Clicking a frame from the side adds four blocks of shaft");
+        test.assertTrue(level.getBlockState(firstMotor).isAir() && level.getBlockState(topMotor).is(WarehouseMod.HOIST.get()),
+            "The motor and cables relocate to the new roof");
+        var controller = machine(level, base);
+        test.assertTrue(level.getCapability(Capabilities.Energy.BLOCK, topMotor, Direction.UP) == controller.energy,
+            "The overhead motor shares the controller's power buffer");
+
+        BlockPos bottomStation = lobby.east(2).above();
+        BlockPos topStation = lobby.west(2).above(5);
+        for (BlockPos station : List.of(bottomStation, topStation)) {
+            test.assertTrue(place(player, new ItemStack(WarehouseMod.STATION.asItem()), station.below(), Direction.UP).consumesAction()
+                && base.equals(machine(level, station).controller), "Outside floor controls automatically link to the prefab shaft");
+        }
+        BlockPos bottomGate = base.above();
+        BlockPos topGate = base.above(5);
+        test.assertTrue(level.getBlockState(bottomGate).getValue(BlockStateProperties.OPEN), "The parked elevator opens to the lower lobby");
+        test.assertFalse(level.getBlockState(topGate).getValue(BlockStateProperties.OPEN), "The upper gate protects the empty shaft");
+        controller.energy.restore(800);
+        test.assertTrue(ElevatorBlocks.useStation(level, machine(level, topStation), player), "The outside control calls the elevator");
+        test.assertFalse(level.getBlockState(bottomGate).getValue(BlockStateProperties.OPEN), "The lower gate closes before departure");
+        test.runAtTickTime(12, () -> {
+            var saved = controller.saveWithoutMetadata(level.registryAccess());
+            level.removeBlockEntity(base);
+            var restored = new MachineBlock.Machine(base, level.getBlockState(base));
+            restored.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+            level.setBlockEntity(restored);
+        });
+        test.runAtTickTime(45, () -> {
+            test.assertTrue(level.getBlockState(center.above(4)).is(WarehouseMod.PLATFORM.get()), "The car arrives flush with the upper floor after reload");
+            test.assertTrue(level.getBlockState(topGate).getValue(BlockStateProperties.OPEN), "The gate opens at the upper landing");
+            test.assertFalse(level.getBlockState(topGate.south(4)).getValue(BlockStateProperties.OPEN), "The opposite gate stays closed without a landing floor");
+            test.assertTrue(ElevatorBlocks.useStation(level, machine(level, bottomStation), player), "The lower station can call the restored shaft");
+        });
+        test.runAtTickTime(80, () -> {
+            test.assertTrue(level.getBlockState(center).is(WarehouseMod.PLATFORM.get()), "The elevator returns to the bottom landing");
+            level.destroyBlock(base, true);
+            test.assertTrue(level.getBlockState(topMotor).isAir() && level.getBlockState(topGate).isAir(),
+                "Dismantling the prefab removes its motor, panels, and gates");
+            test.assertTrue(itemCount(level, base, new ItemStack(WarehouseMod.catalogItem("elevator_frame"))) == 2,
+                "Dismantling recovers the frame kits");
+            test.succeed();
+        });
+    }
+
     private static void recipes(GameTestHelper test) {
         var recipes = test.getLevel().getServer().getRecipeManager();
         for (String name : new String[]{"steel_sheet", "bolt", "wall_panel", "rack", "forklift", "elevator_controller",
-                "warehouse_guide", "markings_blue"}) {
+                "warehouse_guide", "markings_blue", "elevator_frame", "high_bay_light"}) {
             var key = ResourceKey.create(Registries.RECIPE, WarehouseMod.id(name));
             test.assertTrue(recipes.byKey(key).isPresent(), "Survival recipe is loaded: " + name);
         }

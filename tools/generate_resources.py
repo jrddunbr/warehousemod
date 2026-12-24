@@ -334,6 +334,33 @@ model("elevator_winch", [box([0, 0, 0], [16, 16, 16]),
 state("elevator_winch", variants={"": baked("elevator_winch")})
 item("elevator_winch", "elevator_winch")
 simple_drop("elevator_winch")
+state("elevator_frame_base", variants={f"facing={facing},lit={lit}":
+      baked("elevator_controller" + ("_lit" if lit == "true" else ""), y=angle)
+      for facing, angle in ROTATIONS.items() for lit in ("true", "false")})
+model("elevator_hoist", [box([0, 0, 0], [16, 2, 16]), box([2, 2, 3], [14, 10, 13]),
+      box([3, 4, 1], [5, 8, 3], "paint"), box([11, 4, 1], [13, 8, 3], "paint"),
+      box([5, -16, 7], [6, 2, 8], "cable"), box([10, -16, 8], [11, 2, 9], "cable")],
+      STEEL, {"paint": "safety", "cable": "strap"})
+state("elevator_hoist", variants={"": baked("elevator_hoist")})
+model("elevator_frame", [box([x, 1, z], [x + 2, 15, z + 2]) for x, z in product((1, 13), repeat=2)]
+      + [box([1, y, z], [15, y + 2, z + 2]) for y, z in product((1, 13), repeat=2)]
+      + [box([x, y, 3], [x + 2, y + 2, 13], "paint") for x, y in product((1, 13), repeat=2)],
+      STEEL, {"paint": "safety"})
+item("elevator_frame", "elevator_frame")
+
+png(ASSETS / "textures/block/high_bay_diffuser.png", 16, 16,
+    lambda x, y: rgba("dcebed" if y in (4, 8, 12) else "fffbea"))
+chain = []
+for y in (7, 13):
+    chain += [box([6, y, 7], [7, y + 3, 9], "chain"), box([9, y, 7], [10, y + 3, 9], "chain"),
+              box([7, y, 7], [9, y + 1, 9], "chain"), box([7, y + 2, 7], [9, y + 3, 9], "chain")]
+chain += [box([7, 10, 6], [9, 13, 7], "chain"), box([7, 10, 9], [9, 13, 10], "chain"),
+          box([7, 10, 7], [9, 11, 9], "chain"), box([7, 12, 7], [9, 13, 9], "chain")]
+model("high_bay_light", [box([1, 5, 3], [15, 7, 13]), box([2, 4, 4], [14, 5, 12], "led")] + chain,
+      STEEL, {"led": "high_bay_diffuser", "chain": "strap"})
+state("high_bay_light", variants={"": baked("high_bay_light")})
+item("high_bay_light", "high_bay_light")
+simple_drop("high_bay_light")
 
 
 def marking(pattern, color):
@@ -438,6 +465,8 @@ recipe("charging_dock", [motor, sheet, sheet])
 recipe("elevator_controller", [motor, piston, piston, MOD + "mezzanine_deck"])
 recipe("call_station", [sheet, redstone])
 recipe("elevator_winch", [motor, "minecraft:iron_chain", sheet, sheet])
+recipe("elevator_frame", [motor, "minecraft:iron_chain", beam_item, beam_item, panel], count=2)
+recipe("high_bay_light", ["minecraft:iron_chain", "minecraft:glass_pane", "minecraft:glowstone_dust", sheet], count=2)
 recipe("warehouse_guide", ["minecraft:book", sheet, "minecraft:paper"])
 for color in COLORS:
     recipe("markings_" + color, ["minecraft:paper", f"minecraft:{color}_dye"], count=8,
@@ -449,7 +478,8 @@ names = {"i_beam": "Steel I-Beam", "steel_sheet": "Thin Steel Sheet", "bolt": "S
          "personnel_surround": "Personnel Door Surround", "roll_up_door": "Roll-Up Door Kit",
          "crate": "Pallet Crate", "pallet": "Pallet", "rack": "Pallet Rack Bay",
          "warehouse_guide": "Warehouse Building Guide", "freight_platform": "Freight Platform",
-         "call_station": "Elevator Call Station", "elevator_winch": "Freight Elevator Winch"}
+         "call_station": "Elevator Call Station", "elevator_winch": "Freight Elevator Winch", "high_bay_light": "High-Bay LED Light",
+         "elevator_frame": "Freight Elevator Frame Kit", "elevator_frame_base": "Prefab Freight Elevator", "elevator_hoist": "Elevator Motor and Cables"}
 lang = {"itemGroup.warehousemod.warehouse": "Warehouse Mod",
         "menu.warehousemod.fuel": "Fuel remaining",
         "menu.warehousemod.previous_floor": "Lower floor",
@@ -463,7 +493,7 @@ lang = {"itemGroup.warehousemod.warehouse": "Warehouse Mod",
         "menu.warehousemod.bundle": "Bulk Bundle"}
 for name in {*items, *names, *machine_colors, *panel_models, *("marking_" + pattern for pattern in PATTERNS)}:
     lang["item.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
-for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", "shaft_enclosure", "elevator_winch", *machine_colors}:
+for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", "shaft_enclosure", "elevator_winch", "high_bay_light", "elevator_frame_base", "elevator_hoist", *machine_colors}:
     lang["block.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
 for name, value in {
     "needs_bolt": "You need a steel bolt to join these beams.",
@@ -475,7 +505,8 @@ for name, value in {
     "planner_built": "Bay assembled using %s new beams and %s bolts.",
     "needs_bay": "This kit needs a clear, fully bolted 3×3 bay.",
     "door_unavailable": "Clear the doorway before closing it.",
-    "rack_clearance": "A rack bay needs a clear three-by-three area above solid flooring.",
+    "rack_clearance": "Clear three blocks of height above solid flooring or a complete rack bay.",
+    "elevator_frame_clearance": "Face a clear 5-by-5 shaft from a three-wide floor edge, or use the kit on a parked prefab elevator with room above.",
     "charge": "%s / %s FE",
     "pack_unavailable": "Lower and unload the equipment before packing it.",
     "no_transfer": "Align the forks with an accessible pallet or empty shelf.",

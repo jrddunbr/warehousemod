@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CookingFuel;
@@ -61,6 +62,12 @@ final class MachineBlock extends Block implements EntityBlock {
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+        if (kind == Kind.STATION && level instanceof ServerLevel server && placer instanceof Player player
+            && server.getBlockEntity(pos) instanceof Machine station) ElevatorBlocks.autoLink(server, station, player);
+    }
+
+    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Machine(pos, state); }
 
     @Override
@@ -72,6 +79,7 @@ final class MachineBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
+        if (kind == Kind.ELEVATOR && stack.getItem() instanceof ElevatorBlocks.FrameItem) return InteractionResult.PASS;
         if (kind == Kind.GENERATOR && stack.has(DataComponents.COOKING_FUEL)) {
             if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof Machine machine) {
                 ItemStack fuel = machine.fuel.getItem(0);
@@ -111,6 +119,7 @@ final class MachineBlock extends Block implements EntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Machine machine) {
             if (kind == Kind.STATION) {
+                if (machine.controller == null) ElevatorBlocks.autoLink(server, machine, player);
                 if (!ElevatorBlocks.useStation(server, machine, player)) tell(player, "elevator_unavailable");
             } else if (player instanceof ServerPlayer serverPlayer) {
                 MachineMenu.open(serverPlayer, machine);

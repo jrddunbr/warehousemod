@@ -28,7 +28,7 @@ final class GuideItem extends Item {
 
         Frame Planner: click a corner to build a bay using your beams and bolts. Walls extend up and right. Sneak-use for a flat bay.
 
-        A solid floor can replace a wall's bottom beam. Hold a panel kit in your offhand, including a ceiling kit for overhead bays.
+        A solid floor can replace a wall's bottom beam. Hold a panel kit in your offhand. High-Bay LED Lights hang below solid ceilings or Warehouse ceiling panels.
         """,
         """
         RECEIVING SHED
@@ -56,7 +56,7 @@ final class GuideItem extends Item {
 
         Use a crate or straps on a placed pallet. Crates take any loose goods. A bundle holds four stacks of one bulk item.
 
-        Right-click to open. Wrench an empty package while sneaking to remove it. Rack bays are 3 wide, with shelves every block. Join bays side by side.
+        Right-click to open. Wrench an empty package while sneaking to remove it. Rack bays are 3 wide, with shelves every block. Add bays beside each other or use a kit on the top bay to stack it.
         """,
         """
         DRIVE AND LIFT
@@ -68,7 +68,7 @@ final class GuideItem extends Item {
         """
         FREIGHT ELEVATOR
 
-        Fit a winch under the controller. Leave space for the enclosure and gates. Face the controller and stations into the shaft. Put stations two blocks left of the controller, one block above each floor. Link the lowest first with a wrench.
+        Face the shaft and use a Frame Kit on the middle of a three-wide floor edge. Use more kits on the shaft to raise it. Power the base or overhead motor. Put call stations just outside each landing.
 
         Right-click a landing to call. On the deck, right-click it for floor controls. Drivers use R/F.
         """);

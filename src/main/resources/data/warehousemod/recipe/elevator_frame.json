@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:elevator_frame",
+    "count": 2
+  },
+  "ingredients": [
+    "warehousemod:motor",
+    "minecraft:iron_chain",
+    "warehousemod:i_beam",
+    "warehousemod:i_beam",
+    "warehousemod:wall_panel"
+  ]
+}
