@@ -47,6 +47,7 @@ final class WarehouseGameTests {
     static {
         TESTS.put("bolted_bay", WarehouseGameTests::boltedBay);
         TESTS.put("frame_planner", WarehouseGameTests::framePlanner);
+        TESTS.put("roof_from_scissor_lift", WarehouseGameTests::roofFromScissorLift);
         TESTS.put("roll_up_door", WarehouseGameTests::door);
         TESTS.put("equipment_spawn_collision", WarehouseGameTests::equipmentSpawnCollision);
         TESTS.put("sealed_pallet", WarehouseGameTests::pallet);
@@ -201,6 +202,58 @@ final class WarehouseGameTests {
         var unsupportedPanel = (BayBlock.Part) level.getBlockEntity(grounded.anchor());
         test.assertFalse(unsupportedPanel.validate(level), "A gap in the foundation invalidates the open-bottom frame");
         test.succeed();
+    }
+
+    private static void roofFromScissorLift(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        Player builder = builder(test);
+        var roof = new BayBlock.Geometry(at(test, 5, 8, 5), Direction.Axis.Y);
+        var upperRoof = new BayBlock.Geometry(roof.anchor().above(), Direction.Axis.Y);
+        for (var frame : List.of(roof, upperRoof)) {
+            for (BlockPos beam : frame.perimeter()) level.setBlockAndUpdate(beam, WarehouseMod.BEAM.get().defaultBlockState());
+            joinFrame(test, builder, frame);
+        }
+
+        BlockPos center = roof.cell(1, 1);
+        BlockPos parking = center.below(7);
+        test.assertTrue(place(builder, new ItemStack(WarehouseMod.catalogItem("compact_scissor_lift")), parking.below(), Direction.UP)
+            == InteractionResult.SUCCESS, "The scissor lift can park under the center of the roof");
+        Equipment lift = level.getEntitiesOfClass(Equipment.class, new AABB(parking)).getFirst();
+        Player operator = builder;
+        try {
+            operator.setPos(Vec3.atBottomCenterOf(parking.west(2)));
+            test.assertTrue(operator.startRiding(lift), "The operator boards the lift");
+            lift.positionRider(operator);
+            operator.setXRot(-90);
+            ItemStack kit = BayBlock.Kind.ROOF.kit();
+            operator.setItemInHand(InteractionHand.MAIN_HAND, kit);
+            test.assertTrue(kit.use(level, operator, InteractionHand.MAIN_HAND) == InteractionResult.PASS && kit.getCount() == 1,
+                "The roof stays out of normal reach with the lift lowered");
+
+            CompoundTag state = new CompoundTag();
+            state.putInt("Kind", Equipment.Kind.COMPACT_LIFT.ordinal());
+            state.putFloat("Extension", 3);
+            lift.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), state));
+            lift.positionRider(operator);
+            level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
+            test.assertTrue(kit.use(level, operator, InteractionHand.MAIN_HAND) == InteractionResult.PASS && kit.getCount() == 1,
+                "A block between the rider and the roof stops targeting");
+            level.removeBlock(center.below(), false);
+
+            BlockPos obstruction = roof.cell(0, 0);
+            level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+            test.assertTrue(kit.use(level, operator, InteractionHand.MAIN_HAND) == InteractionResult.FAIL && kit.getCount() == 1
+                && level.getBlockState(upperRoof.cell(1, 1)).isAir(), "An obstructed lower bay keeps the kit and does not select the roof above it");
+            level.removeBlock(obstruction, false);
+
+            test.assertTrue(kit.use(level, operator, InteractionHand.MAIN_HAND).consumesAction() && kit.isEmpty(),
+                "Right-clicking upward from the center of the lift fits the roof");
+            test.assertTrue(roof.cells(BayBlock.Kind.ROOF).stream().allMatch(pos -> level.getBlockState(pos).is(WarehouseMod.BAY.get()))
+                && level.getBlockState(upperRoof.cell(1, 1)).isAir(), "Only the nearest roof bay is filled");
+            test.succeed();
+        } finally {
+            operator.stopRiding();
+        }
     }
 
     private static void door(GameTestHelper test) {

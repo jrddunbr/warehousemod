@@ -9,7 +9,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -43,6 +45,7 @@ final class BayBlock extends Block implements EntityBlock {
     static final EnumProperty<Kind> KIND = EnumProperty.create("panel", Kind.class);
     static final IntegerProperty ROW = IntegerProperty.create("row", 0, 2);
     static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, 2);
+    private static final int ROOF_BOTTOM = 13;
     private static final int MANUAL_DOOR_ROW_TICKS = 20;
 
     enum Kind implements StringRepresentable {
@@ -97,7 +100,7 @@ final class BayBlock extends Block implements EntityBlock {
         return switch (axis) {
             case X -> box(7, bottom, left, 9, top, right);
             case Z -> box(left, bottom, 7, right, top, 9);
-            case Y -> box(left, kind == Kind.CEILING ? 0 : 13, bottom, right, kind == Kind.CEILING ? 3 : 16, top);
+            case Y -> box(left, kind == Kind.CEILING ? 0 : ROOF_BOTTOM, bottom, right, kind == Kind.CEILING ? 3 : 16, top);
         };
     }
 
@@ -206,7 +209,11 @@ final class BayBlock extends Block implements EntityBlock {
     }
 
     static boolean clearOfEntities(ServerLevel level, BlockPos pos) {
-        return level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(pos),
+        return clearOfEntities(level, new AABB(pos));
+    }
+
+    private static boolean clearOfEntities(ServerLevel level, AABB bounds) {
+        return level.getEntities((net.minecraft.world.entity.Entity) null, bounds,
             entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty();
     }
 
@@ -214,6 +221,48 @@ final class BayBlock extends Block implements EntityBlock {
         private final Kind kind;
         Kit(Properties properties, Kind kind) { super(properties); this.kind = kind; }
         Kind kind() { return kind; }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (kind != Kind.ROOF || !(level instanceof ServerLevel server)) return InteractionResult.PASS;
+            Vec3 eye = player.getEyePosition(1);
+            Vec3 end = player.pick(player.blockInteractionRange(), 1, false).getLocation();
+            if (end.y <= eye.y) return InteractionResult.PASS;
+
+            double underside = ROOF_BOTTOM / 16.0;
+            for (int y = Mth.floor(eye.y - underside) + 1; y <= Mth.floor(end.y - underside); y++) {
+                Vec3 hit = eye.lerp(end, (y + underside - eye.y) / (end.y - eye.y));
+                Geometry bay = roofAt(server, hit, y);
+                if (bay == null) continue;
+
+                ItemStack stack = player.getItemInHand(hand);
+                if (!canPlace(server, player, Direction.DOWN, stack, bay)) {
+                    WarehouseMod.overlay(player, Component.translatable("message.warehousemod.needs_bay"));
+                    return InteractionResult.FAIL;
+                }
+                place(server, bay);
+                stack.consume(1, player);
+                return InteractionResult.SUCCESS_SERVER;
+            }
+            return InteractionResult.PASS;
+        }
+
+        private static Geometry roofAt(ServerLevel level, Vec3 hit, int y) {
+            BlockPos opening = BlockPos.containing(hit.x, y, hit.z);
+            Geometry nearest = null;
+            double distance = Double.MAX_VALUE;
+            for (int column = 0; column < 3; column++) {
+                for (int row = 0; row < 3; row++) {
+                    Geometry bay = new Geometry(opening.offset(-column, 0, -row), Direction.Axis.Y);
+                    double candidate = hit.distanceToSqr(Vec3.atCenterOf(bay.cell(1, 1)));
+                    if (candidate < distance && bay.completeFrame(level)) {
+                        nearest = bay;
+                        distance = candidate;
+                    }
+                }
+            }
+            return nearest;
+        }
 
         @Override
         public InteractionResult useOn(UseOnContext context) {
@@ -245,8 +294,12 @@ final class BayBlock extends Block implements EntityBlock {
         }
 
         boolean canPlace(ServerLevel level, Player player, Direction face, ItemStack stack, Geometry bay) {
-            return bay.cells(kind).stream().allMatch(cell -> canPlaceAt(level, player, face, stack, cell)
-                && level.getBlockState(cell).canBeReplaced() && clearOfEntities(level, cell));
+            if (!bay.cells(kind).stream().allMatch(cell -> canPlaceAt(level, player, face, stack, cell)
+                && level.getBlockState(cell).canBeReplaced() && (kind == Kind.ROOF || clearOfEntities(level, cell)))) return false;
+            if (kind != Kind.ROOF) return true;
+            BlockPos start = bay.anchor();
+            return clearOfEntities(level, new AABB(start.getX() - 0.5, start.getY() + ROOF_BOTTOM / 16.0, start.getZ() - 0.5,
+                start.getX() + 3.5, start.getY() + 1, start.getZ() + 3.5));
         }
 
         void place(ServerLevel level, Geometry bay) {
