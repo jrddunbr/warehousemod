@@ -53,21 +53,25 @@ final class Equipment extends Entity {
     private float damage;
 
     enum Kind {
-        JACK("pallet_jack", 0, 0.07, false),
-        FORKLIFT("forklift", 4, 0.145, false),
-        COMPACT_LIFT("compact_scissor_lift", 3, 0.09, true),
-        TALL_LIFT("tall_scissor_lift", 6, 0.075, true);
+        JACK("pallet_jack", 0, 0.07, false, 0, 0),
+        FORKLIFT("forklift", 4, 0.145, false, 10, 10),
+        COMPACT_LIFT("compact_scissor_lift", 3, 0.09, true, 1, 2),
+        TALL_LIFT("tall_scissor_lift", 6, 0.075, true, 1, 2);
 
         final String id;
         final int rise;
         final double speed;
         final boolean basket;
+        final int driveCost;
+        final int raiseCost;
 
-        Kind(String id, int rise, double speed, boolean basket) {
+        Kind(String id, int rise, double speed, boolean basket, int driveCost, int raiseCost) {
             this.id = id;
             this.rise = rise;
             this.speed = speed;
             this.basket = basket;
+            this.driveCost = driveCost;
+            this.raiseCost = raiseCost;
         }
     }
 
@@ -205,6 +209,7 @@ final class Equipment extends Entity {
             getInterpolation().interpolate();
             return;
         }
+        Kind kind = kind();
         boolean inTransit = ElevatorBlocks.inTransit(level, this);
         ServerPlayer operator = getControllingPassenger() instanceof ServerPlayer player ? player : null;
         double speed = 0;
@@ -219,18 +224,21 @@ final class Equipment extends Entity {
         transfer = false;
         landingDirection = 0;
         if (!inTransit) {
-            if (kind().basket && (operator == null || (controls & (Controls.UP | Controls.DOWN)) == 0)) target = extension();
+            if (kind.basket && (operator == null || (controls & (Controls.UP | Controls.DOWN)) == 0)) target = extension();
             extend(level);
-            if (kind().basket && extension() > kind().rise * 0.5) speed *= 0.5;
+            if (kind.basket && extension() > kind.rise * 0.5) speed *= 0.5;
             Vec3 horizontal = Vec3.directionFromRotation(0, getYRot()).scale(speed);
-            if (horizontal.lengthSqr() > 0 && (kind() != Kind.JACK && energy() < 10
+            if (horizontal.lengthSqr() > 0 && (energy() < kind.driveCost
                 || !flatAhead(level, horizontal) || !cargoClear(level, horizontal) || !scissorClear(level, horizontal)
                 || operator != null && !level.noCollision(operator, operator.getBoundingBox().move(horizontal)))) horizontal = Vec3.ZERO;
             fallingSpeed = onGround() ? -0.08 : Math.max(-0.75, fallingSpeed - 0.08);
+            Vec3 start = position();
             move(MoverType.SELF, new Vec3(horizontal.x, fallingSpeed, horizontal.z));
             if (onGround()) fallingSpeed = 0;
             setDeltaMovement(Vec3.ZERO);
-            if (horizontal.lengthSqr() > 0 && kind() != Kind.JACK) consume(10);
+            if (kind.driveCost > 0 && horizontal.lengthSqr() > 0 && (getX() != start.x || getZ() != start.z)) {
+                consume(kind.driveCost);
+            }
         }
         if (damage > 0) damage = Math.max(0, damage - 0.1f);
     }
@@ -242,7 +250,7 @@ final class Equipment extends Entity {
             transferPallet(level, operator);
             lastAction = tickCount;
         }
-        if (!onGround() || !kind().basket && !stowed() || kind() != Kind.JACK && energy() < 10) return 0;
+        if (!onGround() || !kind().basket && !stowed() || energy() < kind().driveCost) return 0;
         var input = operator.getLastClientInput();
         int turn = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
         setYRot(getYRot() - turn * 4);
@@ -299,7 +307,8 @@ final class Equipment extends Entity {
         float height = extension();
         if (Math.abs(target - height) < 0.001) return;
         float next = (float) (height + Math.clamp(target - height, -0.10, 0.10));
-        if (next > height && (energy() < 10 || !onGround())) return;
+        int raiseCost = kind().raiseCost;
+        if (next > height && (energy() < raiseCost || !onGround())) return;
         Vec3 center = position().add(0, next + (kind().basket ? 0.72 : 0.45), 0);
         if (!kind().basket) center = center.add(Vec3.directionFromRotation(0, getYRot()).scale(0.87));
         AABB swept = AABB.ofSize(center, kind().basket ? 1.13 : 0.80, kind().basket ? 0.63 : 0.22, kind().basket ? 1.12 : 0.80);
@@ -307,7 +316,7 @@ final class Equipment extends Entity {
             && !level.noCollision(this, cargoBounds().move(0, next - height, 0))) return;
         if (kind().basket && getFirstPassenger() instanceof Player player
             && !level.noCollision(player, player.getBoundingBox().move(0, next - height, 0))) return;
-        if (next > height) consume(10);
+        if (next > height) consume(raiseCost);
         entityData.set(EXTENSION, next);
     }
 

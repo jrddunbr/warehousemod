@@ -316,7 +316,7 @@ final class WarehouseGameTests {
         place(operator, new ItemStack(WarehouseMod.catalogItem("tall_scissor_lift")), pos.below(), Direction.UP);
         Equipment lift = level.getEntitiesOfClass(Equipment.class, new AABB(pos)).getFirst();
         lift.setOnGround(true);
-        lift.charge(600);
+        lift.charge(120);
         test.assertTrue(operator.startRiding(lift), "A player can board a scissor lift");
         lift.positionRider(operator);
         lift.receive(Equipment.Controls.UP);
@@ -326,7 +326,7 @@ final class WarehouseGameTests {
         test.runAtTickTime(70, () -> {
             test.assertTrue(Math.abs(lift.extension() - 6) < 0.01, "The tall lift reaches six blocks");
             test.assertTrue(operator.getY() > lift.getY() + 6, "The operator rides up on the platform");
-            test.assertTrue(lift.energy() == 0, "Raising the platform spends the battery charge");
+            test.assertTrue(lift.energy() == 0, "A six-block ascent costs 120 FE");
             lift.receive(Equipment.Controls.DOWN);
         });
         for (int time : new int[]{85, 100, 115, 130}) {
@@ -366,6 +366,7 @@ final class WarehouseGameTests {
             lift.tick();
             double normalSpeed = lift.getZ() - start;
             test.assertTrue(Math.abs(normalSpeed - 0.09) < 0.001, "The raised lift drives at full speed exactly halfway up");
+            test.assertTrue(lift.energy() == 999, "Scissor lift travel costs 1 FE per moving tick");
 
             state.putFloat("Extension", 2.75f);
             lift.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), state));
@@ -373,6 +374,7 @@ final class WarehouseGameTests {
             start = lift.getZ();
             lift.tick();
             test.assertTrue(Math.abs(lift.getZ() - start - normalSpeed / 2) < 0.001, "Above halfway the lift drives at half speed");
+            test.assertTrue(lift.energy() == 999, "Half-speed travel costs 1 FE per moving tick");
 
             lift.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.47);
             lift.setOnGround(true);
@@ -381,6 +383,17 @@ final class WarehouseGameTests {
             start = lift.getZ();
             lift.tick();
             test.assertTrue(Math.abs(lift.getZ() - start) < 0.001, "The raised lift stops for an obstacle in the scissor assembly's path");
+            test.assertTrue(lift.energy() == 999, "Blocked travel uses no energy");
+
+            level.removeBlock(pos.south().above(2), false);
+            level.setBlockAndUpdate(pos.south(), Blocks.STONE.defaultBlockState());
+            lift.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.35);
+            lift.setOnGround(true);
+            lift.positionRider(operator);
+            lift.tick();
+            test.assertTrue(lift.energy() == 998, "Moving up to a chassis obstruction costs one tick of energy");
+            lift.tick();
+            test.assertTrue(lift.energy() == 998, "Holding forward against a chassis obstruction uses no energy");
             test.succeed();
         } finally {
             operator.stopRiding();
