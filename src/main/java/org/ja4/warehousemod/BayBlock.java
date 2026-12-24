@@ -151,6 +151,10 @@ final class BayBlock extends Block implements EntityBlock {
             return result;
         }
 
+        static Direction edgeDirection(BlockPos from, BlockPos to) {
+            return Direction.getApproximateNearest(to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ());
+        }
+
         List<BlockPos> cells(Kind kind) {
             List<BlockPos> result = new ArrayList<>(9);
             for (int row = 0; row < 3; row++) {
@@ -165,7 +169,7 @@ final class BayBlock extends Block implements EntityBlock {
             for (int index = 0; index < frame.size(); index++) {
                 BlockPos from = frame.get(index);
                 BlockPos to = frame.get((index + 1) % frame.size());
-                Direction dir = Direction.getApproximateNearest(to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ());
+                Direction dir = edgeDirection(from, to);
                 if (!BeamBlock.connects(level.getBlockState(from), dir)
                     || !BeamBlock.connects(level.getBlockState(to), dir.getOpposite())) return false;
             }
@@ -173,9 +177,20 @@ final class BayBlock extends Block implements EntityBlock {
         }
     }
 
+    static boolean canPlaceAt(ServerLevel level, Player player, Direction face, ItemStack stack, BlockPos pos) {
+        return !level.isOutsideBuildHeight(pos) && level.isLoaded(pos) && level.getWorldBorder().isWithinBounds(pos)
+            && player.mayUseItemAt(pos, face, stack) && player.mayInteract(level, pos);
+    }
+
+    static boolean clearOfEntities(ServerLevel level, BlockPos pos) {
+        return level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(pos),
+            entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty();
+    }
+
     static final class Kit extends Item {
         private final Kind kind;
         Kit(Properties properties, Kind kind) { super(properties); this.kind = kind; }
+        Kind kind() { return kind; }
 
         @Override
         public InteractionResult useOn(UseOnContext context) {
@@ -198,7 +213,7 @@ final class BayBlock extends Block implements EntityBlock {
             Vec3 click = context.getClickLocation().add(Vec3.atLowerCornerOf(context.getClickedFace().getUnitVec3i()).scale(0.75));
             candidates.sort(Comparator.comparingDouble(bay -> click.distanceToSqr(Vec3.atCenterOf(bay.cell(1, 1)))));
             for (Geometry bay : candidates) {
-                if (!canPlace(server, player, context, bay)) continue;
+                if (!canPlace(server, player, context.getClickedFace(), context.getItemInHand(), bay)) continue;
                 place(server, bay);
                 context.getItemInHand().consume(1, player);
                 return InteractionResult.SUCCESS;
@@ -207,18 +222,12 @@ final class BayBlock extends Block implements EntityBlock {
             return InteractionResult.FAIL;
         }
 
-        private boolean canPlace(ServerLevel level, Player player, UseOnContext context, Geometry bay) {
-            for (BlockPos cell : bay.cells(kind)) {
-                if (!level.isLoaded(cell) || !level.getWorldBorder().isWithinBounds(cell)
-                    || !level.getBlockState(cell).canBeReplaced()
-                    || !player.mayUseItemAt(cell, context.getClickedFace(), context.getItemInHand())
-                    || !player.mayInteract(level, cell)
-                    || !level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(cell), entity -> !entity.isSpectator() && entity.blocksBuilding).isEmpty()) return false;
-            }
-            return true;
+        boolean canPlace(ServerLevel level, Player player, Direction face, ItemStack stack, Geometry bay) {
+            return bay.cells(kind).stream().allMatch(cell -> canPlaceAt(level, player, face, stack, cell)
+                && level.getBlockState(cell).canBeReplaced() && clearOfEntities(level, cell));
         }
 
-        private void place(ServerLevel level, Geometry bay) {
+        void place(ServerLevel level, Geometry bay) {
             UUID assembly = UUID.randomUUID();
             BlockState base = WarehouseMod.BAY.get().defaultBlockState().setValue(KIND, kind)
                 .setValue(BlockStateProperties.AXIS, bay.normal());

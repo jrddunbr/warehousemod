@@ -44,6 +44,7 @@ final class WarehouseGameTests {
 
     static {
         TESTS.put("bolted_bay", WarehouseGameTests::boltedBay);
+        TESTS.put("frame_planner", WarehouseGameTests::framePlanner);
         TESTS.put("powered_roll_up_door", WarehouseGameTests::door);
         TESTS.put("sealed_pallet", WarehouseGameTests::pallet);
         TESTS.put("rack_removal", WarehouseGameTests::rack);
@@ -97,6 +98,62 @@ final class WarehouseGameTests {
         test.assertTrue(geometry.cells(BayBlock.Kind.PERSONNEL).stream().allMatch(pos -> level.getBlockState(pos).isAir()),
             "Removing a required beam should dismantle the complete panel");
         test.assertTrue(itemCount(level, anchor, BayBlock.Kind.PERSONNEL.kit()) == 1, "Frame failure should drop exactly one kit");
+        test.succeed();
+    }
+
+    private static void framePlanner(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        Player player = builder(test);
+        player.setYRot(180);
+        ItemStack planner = new ItemStack(WarehouseMod.FRAME_PLANNER.get());
+        ItemStack panels = BayBlock.Kind.WALL.kit().copyWithCount(2);
+        player.setItemInHand(InteractionHand.OFF_HAND, panels);
+        ItemStack beams = new ItemStack(WarehouseMod.BEAM.asItem(), 27);
+        ItemStack bolts = new ItemStack(WarehouseMod.BOLT.get(), 28);
+        player.getInventory().setItem(9, bolts);
+        player.getInventory().setItem(10, beams);
+
+        BlockPos corner = at(test, 4, 1, 6);
+        var first = new BayBlock.Geometry(corner.east().above(), Direction.Axis.Z);
+        BlockPos obstruction = first.cell(1, 1);
+        level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+        test.assertTrue(place(player, planner, corner.below(), Direction.UP) == InteractionResult.FAIL,
+            "An obstructed panel cancels the entire placement");
+        test.assertTrue(level.getBlockState(corner).isAir() && beams.getCount() == 27 && bolts.getCount() == 28 && panels.getCount() == 2,
+            "Failed placement leaves both inventory and frame untouched");
+        level.removeBlock(obstruction, false);
+        player.getInventory().setItem(10, new ItemStack(WarehouseMod.BEAM.asItem(), 15));
+        test.assertTrue(place(player, planner, corner.below(), Direction.UP) == InteractionResult.FAIL,
+            "The planner requires materials for the entire bay");
+        test.assertTrue(level.getBlockState(corner).isAir() && bolts.getCount() == 28 && panels.getCount() == 2,
+            "Insufficient beams do not spend bolts or the panel");
+        player.getInventory().setItem(10, beams);
+        test.assertTrue(place(player, planner, corner.below(), Direction.UP) == InteractionResult.SUCCESS,
+            "One use installs an entire wall from the player's inventory");
+        test.assertTrue(first.completeFrame(level, first.perimeter()) && first.cells(BayBlock.Kind.WALL).stream()
+            .allMatch(pos -> level.getBlockState(pos).is(WarehouseMod.BAY.get())), "The beams are bolted and the panel is installed");
+        test.assertTrue(beams.getCount() == 11 && bolts.getCount() == 12 && panels.getCount() == 1,
+            "The first bay uses sixteen beams, sixteen bolts, and one panel");
+
+        BlockPos sharedCorner = corner.east(4);
+        var second = new BayBlock.Geometry(sharedCorner.east().above(), Direction.Axis.Z);
+        test.assertTrue(place(player, planner, sharedCorner, Direction.EAST) == InteractionResult.SUCCESS,
+            "Another use on the corner extends the wall");
+        test.assertTrue(second.completeFrame(level, second.perimeter()) && first.completeFrame(level, first.perimeter()),
+            "Both frames remain bolted along their shared edge");
+        test.assertTrue(player.getInventory().getItem(10).isEmpty() && player.getInventory().getItem(9).isEmpty()
+            && panels.isEmpty(), "The second bay uses only eleven new beams and twelve bolts");
+
+        player.getInventory().setItem(9, new ItemStack(WarehouseMod.BOLT.get(), 16));
+        player.getInventory().setItem(10, new ItemStack(WarehouseMod.BEAM.asItem(), 16));
+        player.setItemInHand(InteractionHand.OFF_HAND, BayBlock.Kind.ROOF.kit());
+        BlockPos roofCorner = at(test, 4, 7, 6);
+        level.setBlockAndUpdate(roofCorner.below(), Blocks.STONE.defaultBlockState());
+        var roof = new BayBlock.Geometry(roofCorner.north(3).east(), Direction.Axis.Y);
+        test.assertTrue(place(player, planner, roofCorner.below(), Direction.UP) == InteractionResult.SUCCESS
+            && roof.completeFrame(level, roof.perimeter())
+            && level.getBlockState(roof.anchor()).getValue(BayBlock.KIND) == BayBlock.Kind.ROOF,
+            "A roof kit makes a horizontal bay even when the planner is in wall mode");
         test.succeed();
     }
 

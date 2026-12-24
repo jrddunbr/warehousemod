@@ -382,6 +382,9 @@ items = {
     "motor": ("a86d52", {(x, y) for x in range(2, 14) for y in range(3, 14)
                           if (4 <= x <= 11 and 5 <= y <= 11) or (6 <= x <= 9 and y in (3, 4, 12, 13))
                           or (x in (2, 3, 12, 13) and 7 <= y <= 9)}),
+    "frame_planner": ("639ab8", {(x, y) for x in range(2, 14) for y in range(3, 13)
+                                   if x in (2, 3, 12, 13) or y in (3, 4, 11, 12)
+                                   or x in (6, 9) or y == 8}),
     "wrench": ("a5b1bd", {(x, y) for x in range(2, 15) for y in range(2, 15)
                            if 14 <= x + y <= 16 or (x >= 10 and y <= 6 and (x == 10 or y >= 5 or x == 14))}),
     "bundle_straps": ("d5ab61", {(x, y) for x in range(3, 13) for y in range(3, 13)
@@ -409,6 +412,7 @@ piston, redstone, panel = "minecraft:piston", "minecraft:redstone", MOD + "wall_
 recipe("steel_sheet", [iron], count=8)
 recipe("bolt", [sheet], count=2)
 recipe("i_beam", pattern=["III"], keys={"I": iron}, count=4)
+recipe("frame_planner", ["minecraft:paper", sheet, MOD + "bolt"])
 recipe("wrench", pattern=["I I", " S ", " S "], keys={"I": iron, "S": "minecraft:stick"})
 recipe("wall_panel", pattern=["SS", "SS"], keys={"S": sheet}, count=2)
 recipe("roof_panel", pattern=["SSS", " S "], keys={"S": sheet}, count=2)
@@ -459,6 +463,12 @@ for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_p
     lang["block.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
 for name, value in {
     "needs_bolt": "You need a steel bolt to join these beams.",
+    "planner_wall": "Frame Planner set to wall. The bay extends up and to your right.",
+    "planner_flat": "Frame Planner set to horizontal. The bay extends forward and to your right.",
+    "planner_blocked": "Cannot build the frame at %s. Make room and check building permissions.",
+    "planner_panel_blocked": "Clear the panel opening before placing the frame and panel together.",
+    "planner_materials": "This bay needs %s steel beams and %s bolts in your inventory.",
+    "planner_built": "Bay assembled using %s new beams and %s bolts.",
     "needs_bay": "This kit needs a clear, fully bolted 3×3 bay.",
     "door_unavailable": "The door needs 100 FE and a clear opening.",
     "rack_clearance": "A rack bay needs a clear three-by-three area above solid flooring.",

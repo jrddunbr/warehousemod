@@ -26,9 +26,9 @@ final class GuideItem extends Item {
         """
         STEEL BAYS
 
-        Place a 5 × 5 ring of beams, leaving 3 × 3 clear. Wrench near each seam with bolts in your inventory. Sneak-wrench to unbolt.
+        Frame Planner: click a corner to build a bay using your beams and bolts. Walls extend up and right. Sneak-use for a flat bay.
 
-        Click a rim beam toward the opening with a panel kit. Forge Energy enters doors at the lowest corner.
+        Hold a panel kit in your offhand to place it at the same time. Begin the next bay on an existing corner.
         """,
         """
         RECEIVING SHED

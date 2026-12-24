@@ -11,6 +11,12 @@ Run `./gradlew build` to create the mod JAR under `build/libs`, `./gradlew runCl
 
 ## Build a warehouse
 
+Craft a **Frame Planner** from paper, a thin steel sheet, and a steel bolt. Right-click a foundation to start above the face you clicked, or click an existing beam to start on that beam. The outline shows the bay before you place it. A wall bay extends upward and to your right. Sneak-right-click with the planner to switch to horizontal bays, which extend forward and to your right.
+
+A new bay uses 16 beams and 16 bolts from your inventory. Start the next bay on the far corner of the last one to reuse the shared edge and its joints. Hold a window, wall, door, roof, or deck kit in your offhand to fit it in the same click. The kit selects the bay orientation. An obstructed placement leaves your inventory and the build intact.
+
+### Manual construction
+
 1. Craft **Steel I-Beams**, **Thin Steel Sheets**, **Steel Bolts**, and a **Wrench**. One iron ingot makes eight sheets. Each sheet can be turned into two bolts.
 2. Make a five-by-five ring of I-beams with a three-by-three opening. Right-click near the joint between beam blocks with a wrench and bolts in your inventory. Adjacent bays can reuse a finished edge. Sneak-wrench a joint to undo it.
 3. Hold a prefabricated panel kit and click a rim beam toward its opening. Wall, window, door surround, and roll-up door kits are vertical. Roof panels and optional mezzanine decks are horizontal. Build driving surfaces at one consistent height using sturdy blocks such as stone and concrete. Install a separately crafted vanilla door in a personnel surround.

@@ -75,6 +75,8 @@ public final class WarehouseMod {
     static final DeferredItem<Item> STRAPS = item("bundle_straps");
     static final DeferredItem<CargoBlock.PalletItem> PALLET = catalog("pallet", ITEMS.registerItem("pallet",
         CargoBlock.PalletItem::new, p -> p.stacksTo(1)));
+    static final DeferredItem<FramePlanner> FRAME_PLANNER = catalog("frame_planner", ITEMS.registerItem("frame_planner",
+        FramePlanner::new, p -> p.stacksTo(1)));
     static final DeferredItem<BeamBlock.Wrench> WRENCH = catalog("wrench", ITEMS.registerItem("wrench",
         BeamBlock.Wrench::new, p -> p.stacksTo(1)));
 

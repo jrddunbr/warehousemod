@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "id": "warehousemod:frame_planner",
+    "count": 1
+  },
+  "ingredients": [
+    "minecraft:paper",
+    "warehousemod:steel_sheet",
+    "warehousemod:bolt"
+  ]
+}
