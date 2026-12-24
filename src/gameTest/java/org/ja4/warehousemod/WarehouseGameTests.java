@@ -101,6 +101,24 @@ final class WarehouseGameTests {
         test.assertTrue(place(player, new ItemStack(Items.OAK_DOOR), bottom, Direction.UP) == InteractionResult.SUCCESS,
             "The steel sill supports a vanilla door");
         test.assertTrue(level.getBlockState(geometry.cell(1, 0)).is(Blocks.OAK_DOOR), "The vanilla door occupies the surround");
+        BlockPos lower = geometry.cell(1, 0);
+        level.destroyBlock(lower, false);
+        player.setYRot(90);
+        test.assertTrue(place(player, new ItemStack(WarehouseMod.PERSONNEL_DOOR.asItem()), bottom, Direction.UP).consumesAction(),
+            "The centered door installs in the same surround");
+        for (BlockPos half : List.of(lower, lower.above())) {
+            var door = level.getBlockState(half);
+            var leaf = door.getCollisionShape(level, half);
+            test.assertTrue(door.is(WarehouseMod.PERSONNEL_DOOR.get()) && leaf.min(Direction.Axis.Z) == 7 / 16.0
+                && leaf.max(Direction.Axis.Z) == 9 / 16.0, "Both halves align flush with the wall even when placed at an angle");
+        }
+        level.getBlockState(lower.above()).useWithoutItem(level, player, hit(lower.above(), Direction.NORTH));
+        for (BlockPos half : List.of(lower, lower.above())) {
+            var door = level.getBlockState(half);
+            var leaf = door.getCollisionShape(level, half);
+            test.assertTrue(door.getValue(BlockStateProperties.OPEN) && leaf.max(Direction.Axis.X) - leaf.min(Direction.Axis.X) == 3 / 16.0,
+                "Using the upper half opens both halves and clears the middle of the entrance");
+        }
         level.destroyBlock(bottom, true);
         test.assertTrue(geometry.cells(BayBlock.Kind.PERSONNEL).stream().allMatch(pos -> level.getBlockState(pos).isAir()),
             "Removing a required beam should dismantle the complete panel");
@@ -685,7 +703,7 @@ final class WarehouseGameTests {
     private static void recipes(GameTestHelper test) {
         var recipes = test.getLevel().getServer().getRecipeManager();
         for (String name : new String[]{"steel_sheet", "bolt", "wall_panel", "rack", "forklift", "elevator_controller",
-                "warehouse_guide", "markings_blue", "elevator_frame", "high_bay_light"}) {
+                "warehouse_guide", "markings_blue", "elevator_frame", "high_bay_light", "personnel_door"}) {
             var key = ResourceKey.create(Registries.RECIPE, WarehouseMod.id(name));
             test.assertTrue(recipes.byKey(key).isPresent(), "Survival recipe is loaded: " + name);
         }

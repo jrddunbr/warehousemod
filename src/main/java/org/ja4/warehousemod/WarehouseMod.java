@@ -50,6 +50,8 @@ public final class WarehouseMod {
     static final DeferredBlock<Block> WINCH = BLOCKS.registerBlock("elevator_winch", Block::new, WarehouseMod::steel);
     static final DeferredBlock<HighBayLight> HIGH_BAY_LIGHT = BLOCKS.registerBlock("high_bay_light", HighBayLight::new,
         p -> steel(p).strength(1).lightLevel(state -> 15));
+    static final DeferredBlock<PersonnelDoorBlock> PERSONNEL_DOOR = BLOCKS.registerBlock("personnel_door",
+        PersonnelDoorBlock::new, WarehouseMod::steel);
     static final DeferredBlock<MachineBlock> PREFAB_BASE = BLOCKS.registerBlock("elevator_frame_base",
         p -> new MachineBlock(p, MachineBlock.Kind.ELEVATOR), p -> steel(p).noLootTable());
     static final DeferredBlock<ElevatorBlocks.Part> HOIST = BLOCKS.registerBlock("elevator_hoist",
@@ -102,7 +104,7 @@ public final class WarehouseMod {
         catalog("warehouse_guide", ITEMS.registerItem("warehouse_guide", GuideItem::new, p -> p.stacksTo(1)));
         catalog("rack", ITEMS.registerItem("rack", CargoBlock.RackItem::new));
         catalog("elevator_frame", ITEMS.registerItem("elevator_frame", ElevatorBlocks.FrameItem::new));
-        for (var block : java.util.List.of(BEAM, GENERATOR, DOCK, ELEVATOR, STATION, WINCH, HIGH_BAY_LIGHT)) {
+        for (var block : java.util.List.of(BEAM, GENERATOR, DOCK, ELEVATOR, STATION, WINCH, HIGH_BAY_LIGHT, PERSONNEL_DOOR)) {
             catalog(block.getId().getPath(), ITEMS.registerSimpleBlockItem(block));
         }
         TABS.register("warehouse", () -> CreativeModeTab.builder()

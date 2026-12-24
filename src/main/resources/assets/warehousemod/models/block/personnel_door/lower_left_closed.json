@@ -1,0 +1,142 @@
+{
+  "textures": {
+    "particle": "warehousemod:block/roof",
+    "surface": "warehousemod:block/roof",
+    "window": {
+      "sprite": "warehousemod:block/glass",
+      "force_translucent": true
+    },
+    "kick_plate": "warehousemod:block/deck",
+    "handle": "warehousemod:block/door_motor"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7
+      ],
+      "to": [
+        16,
+        3,
+        9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#kick_plate"
+        },
+        "down": {
+          "texture": "#kick_plate"
+        },
+        "north": {
+          "texture": "#kick_plate"
+        },
+        "east": {
+          "texture": "#kick_plate"
+        },
+        "south": {
+          "texture": "#kick_plate"
+        },
+        "west": {
+          "texture": "#kick_plate"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        3,
+        7
+      ],
+      "to": [
+        16,
+        16,
+        9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#surface"
+        },
+        "down": {
+          "texture": "#surface"
+        },
+        "north": {
+          "texture": "#surface"
+        },
+        "east": {
+          "texture": "#surface"
+        },
+        "south": {
+          "texture": "#surface"
+        },
+        "west": {
+          "texture": "#surface"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        12,
+        6.5
+      ],
+      "to": [
+        14,
+        13,
+        7
+      ],
+      "faces": {
+        "up": {
+          "texture": "#handle"
+        },
+        "down": {
+          "texture": "#handle"
+        },
+        "north": {
+          "texture": "#handle"
+        },
+        "east": {
+          "texture": "#handle"
+        },
+        "south": {
+          "texture": "#handle"
+        },
+        "west": {
+          "texture": "#handle"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        12,
+        9
+      ],
+      "to": [
+        14,
+        13,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#handle"
+        },
+        "down": {
+          "texture": "#handle"
+        },
+        "north": {
+          "texture": "#handle"
+        },
+        "east": {
+          "texture": "#handle"
+        },
+        "south": {
+          "texture": "#handle"
+        },
+        "west": {
+          "texture": "#handle"
+        }
+      }
+    }
+  ]
+}

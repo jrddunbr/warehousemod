@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "id": "warehousemod:personnel_door",
+    "count": 2
+  },
+  "pattern": [
+    "SS",
+    "GS",
+    "SS"
+  ],
+  "key": {
+    "S": "warehousemod:steel_sheet",
+    "G": "minecraft:glass_pane"
+  }
+}

@@ -103,7 +103,8 @@ def box(start, end, texture="surface", sides=FACES):
 def model(name, boxes, texture, overlays=None, translucent=False):
     sprite = MOD + "block/" + texture
     textures = {"particle": sprite, "surface": {"sprite": sprite, "force_translucent": True} if translucent else sprite}
-    textures.update({key: MOD + "block/" + value for key, value in (overlays or {}).items()})
+    textures.update({key: MOD + "block/" + value if isinstance(value, str) else value
+                     for key, value in (overlays or {}).items()})
     write_json(ASSETS / f"models/block/{name}.json", {"textures": textures, "elements": boxes})
 
 
@@ -260,6 +261,33 @@ for panel, axis, opened, row, column in product(panel_models, "xyz", ("true", "f
               {"frame": STEEL} if panel == "window_panel" else None, translucent=panel == "window_panel")
     bay_variants[f"axis={axis},column={column},open={opened},panel={panel},row={row}"] = baked(appearance, y=90 if axis == "x" else 0)
 state("bay_part", variants=bay_variants)
+
+personnel_variants = {}
+for half, hinge, opened in product(("lower", "upper"), ("left", "right"), (False, True)):
+    depth = 13 if opened else 7
+    back = 16 if opened else 9
+    name = f"personnel_door/{half}_{hinge}_{'open' if opened else 'closed'}"
+    if half == "upper":
+        elements = [box([0, 0, depth], [3, 16, back]), box([13, 0, depth], [16, 16, back]),
+                    box([3, 0, depth], [13, 5, back]), box([3, 13, depth], [13, 16, back]),
+                    box([3, 5, depth + 0.25], [13, 13, back - 0.25], "window")]
+    else:
+        handle = 12 if hinge == "left" else 2
+        elements = [box([0, 0, depth], [16, 3, back], "kick_plate"), box([0, 3, depth], [16, 16, back]),
+                    box([handle, 12, depth - 0.5], [handle + 2, 13, depth], "handle"),
+                    box([handle, 12, back], [handle + 2, 13, back + 0.5], "handle")]
+    model(name, elements, "roof", {"window": {"sprite": MOD + "block/glass", "force_translucent": True},
+                                  "kick_plate": "deck", "handle": "door_motor"})
+    for facing, angle in ROTATIONS.items():
+        swing = (90 if hinge == "left" else -90) if opened else 0
+        personnel_variants[f"facing={facing},half={half},hinge={hinge},open={str(opened).lower()}"] = baked(name, y=(angle + swing) % 360)
+state("personnel_door", variants=personnel_variants)
+item("personnel_door", ink="7d98a7", silhouette={(x, y) for x in range(4, 12) for y in range(1, 15)
+     if y not in range(3, 7) or x in (4, 11)})
+loot("personnel_door", [{"type": "minecraft:item", "name": MOD + "personnel_door",
+      "condition": condition("personnel_door", {"half": "lower"})}])
+for tag in ("doors", "mineable/pickaxe"):
+    write_json(ROOT / f"data/minecraft/tags/block/{tag}.json", {"replace": False, "values": [MOD + "personnel_door"]})
 
 slats = [box([0, 0, z], [16, 2, z + 3]) for z in (0, 4, 9, 13)]
 posts = [box([x, 0, z], [x + 2, 16, z + 2]) for x, z in product((0, 14), repeat=2)]
@@ -448,6 +476,8 @@ recipe("wall_panel", pattern=["SS", "SS"], keys={"S": sheet}, count=2)
 recipe("roof_panel", pattern=["SSS", " S "], keys={"S": sheet}, count=2)
 recipe("window_panel", [sheet] * 2 + ["minecraft:glass_pane"] * 4)
 recipe("personnel_surround", [panel])
+recipe("personnel_door", pattern=["SS", "GS", "SS"],
+       keys={"S": sheet, "G": "minecraft:glass_pane"}, count=2)
 recipe("mezzanine_deck", [panel, plank, plank])
 recipe("ceiling_panel", pattern=["SSS"], keys={"S": sheet}, count=2)
 recipe("roll_up_door", [panel, piston, redstone])
@@ -475,7 +505,7 @@ for color in COLORS:
 write_json(DATA / "tags/item/bulk_materials.json",
            {"replace": False, "values": ["#minecraft:logs", "#minecraft:planks", "minecraft:stone", "minecraft:cobblestone"]})
 names = {"i_beam": "Steel I-Beam", "steel_sheet": "Thin Steel Sheet", "bolt": "Steel Bolt",
-         "personnel_surround": "Personnel Door Surround", "roll_up_door": "Roll-Up Door Kit",
+         "personnel_surround": "Personnel Door Surround", "personnel_door": "Centered Personnel Door", "roll_up_door": "Roll-Up Door Kit",
          "crate": "Pallet Crate", "pallet": "Pallet", "rack": "Pallet Rack Bay",
          "warehouse_guide": "Warehouse Building Guide", "freight_platform": "Freight Platform",
          "call_station": "Elevator Call Station", "elevator_winch": "Freight Elevator Winch", "high_bay_light": "High-Bay LED Light",
@@ -493,7 +523,7 @@ lang = {"itemGroup.warehousemod.warehouse": "Warehouse Mod",
         "menu.warehousemod.bundle": "Bulk Bundle"}
 for name in {*items, *names, *machine_colors, *panel_models, *("marking_" + pattern for pattern in PATTERNS)}:
     lang["item.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
-for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", "shaft_enclosure", "elevator_winch", "high_bay_light", "elevator_frame_base", "elevator_hoist", *machine_colors}:
+for name in {"i_beam", "rack", "pallet", "bay_part", "floor_marking", "freight_platform", "landing_gate", "shaft_enclosure", "elevator_winch", "high_bay_light", "elevator_frame_base", "elevator_hoist", "personnel_door", *machine_colors}:
     lang["block.warehousemod." + name] = names.get(name, name.replace("_", " ").title())
 for name, value in {
     "needs_bolt": "You need a steel bolt to join these beams.",
