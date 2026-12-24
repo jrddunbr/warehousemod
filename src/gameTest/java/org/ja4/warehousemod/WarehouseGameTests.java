@@ -30,6 +30,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -446,7 +447,7 @@ final class WarehouseGameTests {
         ServerLevel level = test.getLevel();
         Player player = builder(test);
         BlockPos ceiling = at(test, 5, 5, 5);
-        ItemStack lights = new ItemStack(WarehouseMod.HIGH_BAY_LIGHT.asItem(), 2);
+        ItemStack lights = new ItemStack(WarehouseMod.HIGH_BAY_LIGHT.asItem(), 5);
         test.assertFalse(place(player, lights, ceiling.below(2), Direction.UP).consumesAction(), "A light requires an overhead support");
         level.setBlockAndUpdate(ceiling, Blocks.STONE.defaultBlockState());
         test.assertTrue(place(player, lights, ceiling, Direction.DOWN).consumesAction(), "A light hangs from a solid ceiling");
@@ -462,6 +463,28 @@ final class WarehouseGameTests {
             "The horizontal frame accepts a ceiling panel");
         BlockPos panel = bay.cell(1, 1);
         test.assertTrue(place(player, lights, panel, Direction.DOWN).consumesAction(), "A light hangs from a Warehouse ceiling panel");
+        level.destroyBlock(bay.cell(1, -1), true);
+        test.assertTrue(level.getBlockState(panel.below()).isAir(), "Removing the ceiling panel also detaches the light");
+
+        for (BlockPos beam : bay.perimeter()) level.setBlockAndUpdate(beam, WarehouseMod.BEAM.get().defaultBlockState());
+        joinFrame(test, player, bay);
+        test.assertTrue(place(player, BayBlock.Kind.ROOF.kit(), bay.cell(1, -1), Direction.SOUTH).consumesAction(),
+            "The horizontal frame accepts a roof panel");
+        test.assertTrue(place(player, lights, panel, Direction.DOWN).consumesAction(), "A light attaches directly to the underside of the recessed roof");
+        test.assertTrue(level.getBlockState(panel.below()).getShape(level, panel.below()).max(Direction.Axis.Y) == 1 + 13 / 16.0,
+            "The chain reaches the roof surface");
+
+        BlockPos slab = ceiling.west(3);
+        level.setBlockAndUpdate(slab, Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, SlabType.TOP));
+        test.assertTrue(place(player, lights, slab, Direction.DOWN).consumesAction()
+            && level.getBlockState(slab.below()).getShape(level, slab.below()).max(Direction.Axis.Y) == 1.5,
+            "A light hangs flush with an upper slab");
+
+        BlockPos beam = ceiling.east(4);
+        level.setBlockAndUpdate(beam, WarehouseMod.BEAM.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        test.assertTrue(place(player, lights, beam, Direction.DOWN).consumesAction()
+            && level.getBlockState(beam.below()).getShape(level, beam.below()).max(Direction.Axis.Y) == 1 + 3 / 16.0,
+            "A light can hang below a horizontal steel beam");
         test.succeed();
     }
 

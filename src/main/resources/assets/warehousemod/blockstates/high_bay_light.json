@@ -1,7 +1,33 @@
 {
-  "variants": {
-    "": {
-      "model": "warehousemod:block/high_bay_light"
+  "multipart": [
+    {
+      "apply": {
+        "model": "warehousemod:block/high_bay_light"
+      }
+    },
+    {
+      "when": {
+        "mount": "beam"
+      },
+      "apply": {
+        "model": "warehousemod:block/high_bay_chain_beam"
+      }
+    },
+    {
+      "when": {
+        "mount": "slab"
+      },
+      "apply": {
+        "model": "warehousemod:block/high_bay_chain_slab"
+      }
+    },
+    {
+      "when": {
+        "mount": "roof"
+      },
+      "apply": {
+        "model": "warehousemod:block/high_bay_chain_roof"
+      }
     }
-  }
+  ]
 }

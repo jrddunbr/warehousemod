@@ -378,15 +378,28 @@ item("elevator_frame", "elevator_frame")
 
 png(ASSETS / "textures/block/high_bay_diffuser.png", 16, 16,
     lambda x, y: rgba("dcebed" if y in (4, 8, 12) else "fffbea"))
-chain = []
-for y in (7, 13):
-    chain += [box([6, y, 7], [7, y + 3, 9], "chain"), box([9, y, 7], [10, y + 3, 9], "chain"),
-              box([7, y, 7], [9, y + 1, 9], "chain"), box([7, y + 2, 7], [9, y + 3, 9], "chain")]
-chain += [box([7, 10, 6], [9, 13, 7], "chain"), box([7, 10, 9], [9, 13, 10], "chain"),
-          box([7, 10, 7], [9, 11, 9], "chain"), box([7, 12, 7], [9, 13, 9], "chain")]
-model("high_bay_light", [box([1, 5, 3], [15, 7, 13]), box([2, 4, 4], [14, 5, 12], "led")] + chain,
+def light_chain(start, end):
+    links = []
+    for y in range(start, end, 3):
+        top = min(y + 3, end)
+        link = [box([6, y, 7], [7, top, 9], "chain"), box([9, y, 7], [10, top, 9], "chain"),
+                box([7, y, 7], [9, y + 1, 9], "chain"), box([7, top - 1, 7], [9, top, 9], "chain")]
+        if (y - 7) // 3 % 2:
+            for bar in link:
+                for point in (bar["from"], bar["to"]):
+                    point[0], point[2] = point[2], point[0]
+        links.extend(link)
+    return links
+
+
+model("high_bay_light", [box([1, 5, 3], [15, 7, 13]), box([2, 4, 4], [14, 5, 12], "led")] + light_chain(7, 16),
       STEEL, {"led": "high_bay_diffuser", "chain": "strap"})
-state("high_bay_light", variants={"": baked("high_bay_light")})
+light_parts = [{"apply": baked("high_bay_light")}]
+for mount, extension in (("beam", 3), ("slab", 8), ("roof", 13)):
+    name = f"high_bay_chain_{mount}"
+    model(name, light_chain(16, 16 + extension), STEEL, {"chain": "strap"})
+    light_parts.append({"when": {"mount": mount}, "apply": baked(name)})
+state("high_bay_light", multipart=light_parts)
 item("high_bay_light", "high_bay_light")
 simple_drop("high_bay_light")
 

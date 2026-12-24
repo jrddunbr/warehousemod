@@ -34,7 +34,7 @@ Place a pallet and use a **Pallet Crate** or **Bundle Straps** on it. Crates hav
 
 Click the middle of a three-block-wide space on sturdy flooring to place a rack bay. The shelves are one block apart, with three pallet positions on each of the three levels. Place bays beside each other for longer rows, or use another rack kit on the top bay to add three levels. Dismantle a stack from the top to keep the lower bays in place. A pallet jack serves floor pallets and bottom shelves. A forklift reaches four blocks above its driving surface. Face the forks toward the shelf and stop before transferring. A loaded pallet keeps its package and contents when handled, picked up after dismantling, or reloaded from a save.
 
-Use a **High-Bay LED Light** on the underside of a solid ceiling or a Warehouse ceiling panel. The fixture hangs on an integrated chain and emits light level 15.
+Look up and use a **High-Bay LED Light** on the underside of a ceiling block, upper slab, steel beam, or Warehouse roof or ceiling panel. The chain adjusts to meet the surface. The fixture emits light level 15.
 
 Right-click equipment to mount it. Use **W/S** to drive and **A/D** to steer. **R/F** raise and lower the forks or basket. **G** transfers a pallet. Drive forklifts with the forks stowed. Scissor lifts can drive with the basket raised and travel at half speed above halfway. Compact and tall scissor lifts rise three and six blocks respectively. Look at or drive powered equipment to see its charge gauge, or use a wrench while sneaking to pack a stowed, unoccupied, unloaded vehicle.
 
