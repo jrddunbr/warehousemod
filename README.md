@@ -47,3 +47,7 @@ Right-click equipment to mount it. Use **W/S** to drive and **A/D** to steer. **
 - Use a call station to summon the lift. Right-click the deck when aboard to open the floor controls. Drivers can also use **R/F**. Park the equipment and its load entirely on the platform before departing. Older elevators use a separate winch and wrench-linked stations.
 
 The Python script at `tools/generate_resources.py` regenerates the checked-in recipes, textures, and models using the standard library.
+
+## License
+
+Warehouse Mod is licensed under the [MIT License](LICENSE).

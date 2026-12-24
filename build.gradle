@@ -41,3 +41,7 @@ processResources {
     inputs.properties replacements
     filesMatching('META-INF/neoforge.mods.toml') { expand replacements }
 }
+
+jar {
+    from('LICENSE')
+}
