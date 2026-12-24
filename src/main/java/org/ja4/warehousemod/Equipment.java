@@ -229,7 +229,7 @@ final class Equipment extends Entity {
             if (kind.basket && extension() > kind.rise * 0.5) speed *= 0.5;
             Vec3 horizontal = Vec3.directionFromRotation(0, getYRot()).scale(speed);
             if (horizontal.lengthSqr() > 0 && (energy() < kind.driveCost
-                || !flatAhead(level, horizontal) || !cargoClear(level, horizontal) || !scissorClear(level, horizontal)
+                || !flatAhead(level, horizontal) || !driveClear(level, horizontal)
                 || operator != null && !level.noCollision(operator, operator.getBoundingBox().move(horizontal)))) horizontal = Vec3.ZERO;
             fallingSpeed = onGround() ? -0.08 : Math.max(-0.75, fallingSpeed - 0.08);
             Vec3 start = position();
@@ -250,10 +250,13 @@ final class Equipment extends Entity {
             transferPallet(level, operator);
             lastAction = tickCount;
         }
-        if (!onGround() || !kind().basket && !stowed() || energy() < kind().driveCost) return 0;
+        if (!onGround() || energy() < kind().driveCost) return 0;
         var input = operator.getLastClientInput();
         int turn = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
-        setYRot(getYRot() - turn * 4);
+        if (turn != 0) {
+            float yaw = getYRot() - turn * 4;
+            if (kind() != Kind.FORKLIFT || extension() <= 0 || forkliftClear(level, Vec3.ZERO, yaw, extension())) setYRot(yaw);
+        }
         int throttle = (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0);
         return kind().speed * throttle * (throttle < 0 ? 0.65 : 1);
     }
@@ -274,9 +277,29 @@ final class Equipment extends Entity {
         return contacts >= 2;
     }
 
-    private boolean cargoClear(ServerLevel level, Vec3 movement) {
-        if (pallet.isEmpty() || movement.lengthSqr() < 0.00001) return true;
-        return level.noCollision(this, cargoBounds().move(movement));
+    private boolean driveClear(ServerLevel level, Vec3 movement) {
+        if (kind() == Kind.FORKLIFT && extension() > 0) return forkliftClear(level, movement, getYRot(), extension());
+        return (pallet.isEmpty() || level.noCollision(this, cargoBounds().move(movement))) && scissorClear(level, movement);
+    }
+
+    private boolean forkliftClear(ServerLevel level, Vec3 movement, float yaw, double height) {
+        Vec3 forward = Vec3.directionFromRotation(0, yaw);
+        AABB forks = frontBounds(forward, 0.875, 0.875, 1.0, height + 0.125, height + 0.25);
+        AABB carriage = frontBounds(forward, 0.50, 0.875, 0.125, height + 0.25, height + 0.9375);
+        double mastTop = height + 1.45;
+        if (mastTop > getBbHeight()) {
+            AABB extendedMast = frontBounds(forward, 0.38, 0.625, 0.10, getBbHeight(), mastTop);
+            if (!level.noCollision(this, extendedMast.move(movement))) return false;
+        }
+        return level.noCollision(this, forks.move(movement)) && level.noCollision(this, carriage.move(movement))
+            && (pallet.isEmpty() || level.noCollision(this, cargoBounds(forward, height).move(movement)));
+    }
+
+    private AABB frontBounds(Vec3 forward, double reach, double width, double depth, double bottom, double top) {
+        Vec3 center = position().add(forward.scale(reach)).add(0, (bottom + top) / 2, 0);
+        double xSize = Math.abs(forward.z) * width + Math.abs(forward.x) * depth;
+        double zSize = Math.abs(forward.x) * width + Math.abs(forward.z) * depth;
+        return AABB.ofSize(center, xSize, top - bottom, zSize);
     }
 
     private boolean scissorClear(ServerLevel level, Vec3 movement) {
@@ -293,14 +316,17 @@ final class Equipment extends Entity {
     }
 
     private AABB cargoBounds() {
+        return cargoBounds(Vec3.directionFromRotation(0, getYRot()), extension());
+    }
+
+    private AABB cargoBounds(Vec3 forward, double extension) {
         double height = switch (load()) {
             case CRATE -> 0.69;
             case BUNDLE -> 0.52;
             default -> 0.18;
         };
-        Vec3 cargo = position().add(Vec3.directionFromRotation(0, getYRot()).scale(0.93))
-            .add(0, extension() + height / 2 + 0.035, 0);
-        return AABB.ofSize(cargo, 0.90, height, 0.90);
+        double bottom = extension + 0.035;
+        return frontBounds(forward, 0.93, 0.90, 0.90, bottom, bottom + height);
     }
 
     private void extend(ServerLevel level) {
@@ -310,13 +336,14 @@ final class Equipment extends Entity {
         float next = (float) (height + Math.clamp(target - height, -step, step));
         int raiseCost = kind().raiseCost;
         if (next > height && (energy() < raiseCost || !onGround())) return;
-        Vec3 center = position().add(0, next + (kind().basket ? 0.72 : 0.45), 0);
-        if (!kind().basket) center = center.add(Vec3.directionFromRotation(0, getYRot()).scale(0.87));
-        AABB swept = AABB.ofSize(center, kind().basket ? 1.13 : 0.80, kind().basket ? 0.63 : 0.22, kind().basket ? 1.12 : 0.80);
-        if (!level.noCollision(this, swept) || !pallet.isEmpty()
-            && !level.noCollision(this, cargoBounds().move(0, next - height, 0))) return;
-        if (kind().basket && getFirstPassenger() instanceof Player player
-            && !level.noCollision(player, player.getBoundingBox().move(0, next - height, 0))) return;
+        if (kind() == Kind.FORKLIFT) {
+            if (!forkliftClear(level, Vec3.ZERO, getYRot(), next)) return;
+        } else {
+            Vec3 center = position().add(0, next + 0.72, 0);
+            if (!level.noCollision(this, AABB.ofSize(center, 1.13, 0.63, 1.12))) return;
+            if (getFirstPassenger() instanceof Player player
+                && !level.noCollision(player, player.getBoundingBox().move(0, next - height, 0))) return;
+        }
         if (next > height) consume(raiseCost);
         entityData.set(EXTENSION, next);
     }
@@ -437,7 +464,7 @@ final class Equipment extends Entity {
         int pressed = next & ~controls;
         if ((pressed & (Controls.UP | Controls.DOWN)) != 0) {
             int direction = (pressed & Controls.UP) != 0 ? 1 : -1;
-            if (!kind().basket && ElevatorBlocks.onPlatform((ServerLevel) level(), this)) {
+            if (!kind().basket && stowed() && ElevatorBlocks.onPlatform((ServerLevel) level(), this)) {
                 landingDirection = direction;
             } else if (kind() == Kind.FORKLIFT) {
                 double shelf = direction > 0 ? Math.floor(target) : Math.ceil(target);

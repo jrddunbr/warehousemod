@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -59,6 +60,7 @@ final class WarehouseGameTests {
         TESTS.put("floor_markings", WarehouseGameTests::markings);
         TESTS.put("scissor_lift", WarehouseGameTests::scissor);
         TESTS.put("raised_scissor_travel", WarehouseGameTests::raisedScissorTravel);
+        TESTS.put("raised_forklift_travel", WarehouseGameTests::raisedForkliftTravel);
         TESTS.put("generator_and_dock", WarehouseGameTests::power);
         TESTS.put("loaded_freight_elevator", WarehouseGameTests::elevator);
         TESTS.put("prefab_freight_elevator", WarehouseGameTests::prefabElevator);
@@ -585,6 +587,60 @@ final class WarehouseGameTests {
             test.assertTrue(lift.energy() == 998, "Moving up to a chassis obstruction costs one tick of energy");
             lift.tick();
             test.assertTrue(lift.energy() == 998, "Holding forward against a chassis obstruction uses no energy");
+            test.succeed();
+        } finally {
+            operator.stopRiding();
+            level.getServer().getPlayerList().remove(operator);
+        }
+    }
+
+    private static void raisedForkliftTravel(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        Player player = builder(test);
+        BlockPos pos = at(test, 6, 1, 6);
+        test.assertTrue(place(player, new ItemStack(WarehouseMod.catalogItem("forklift")), pos.below(), Direction.UP)
+            .consumesAction(), "A forklift deploys on the workshop floor");
+        Equipment truck = level.getEntitiesOfClass(Equipment.class, new AABB(pos)).getFirst();
+        ServerPlayer operator = test.makeMockServerPlayerInLevel();
+        try {
+            operator.setPos(Vec3.atBottomCenterOf(pos.west(2)));
+            test.assertTrue(operator.startRiding(truck), "A player can drive the forklift");
+            operator.setLastClientInput(new Input(true, false, false, false, false, false, false));
+            var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            saved.putInt("Kind", Equipment.Kind.FORKLIFT.ordinal());
+            saved.putInt("Energy", 1000);
+            saved.putFloat("Extension", 2.5f);
+            CompoundTag state = saved.buildResult();
+            truck.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), state));
+            truck.setYRot(0);
+            truck.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.58);
+            truck.setOnGround(true);
+            truck.positionRider(operator);
+
+            double start = truck.getZ();
+            truck.tick();
+            test.assertTrue(Math.abs(truck.getZ() - start - 0.145) < 0.001 && truck.extension() == 2.5f,
+                "The forklift drives normally with the empty forks raised");
+
+            truck.setPos(pos.getX() + 0.5, pos.getY(), start);
+            truck.positionRider(operator);
+            BlockPos obstruction = pos.south(2).above(2);
+            level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+            truck.tick();
+            test.assertTrue(truck.getZ() == start && truck.energy() == 990, "A block in the raised forks' path stops travel without draining charge");
+            level.removeBlock(obstruction, false);
+
+            saved.store("Pallet", ItemStack.CODEC, loadedPallet());
+            truck.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), state));
+            truck.tick();
+            test.assertTrue(Math.abs(truck.getZ() - start - 0.145) < 0.001 && truck.load() == CargoBlock.Load.CRATE,
+                "The raised forklift drives with a loaded crate");
+
+            truck.setPos(pos.getX() + 0.5, pos.getY(), start);
+            truck.positionRider(operator);
+            level.setBlockAndUpdate(obstruction.above(), Blocks.STONE.defaultBlockState());
+            truck.tick();
+            test.assertTrue(truck.getZ() == start && truck.energy() == 990, "An obstacle above the forks still stops the raised crate");
             test.succeed();
         } finally {
             operator.stopRiding();

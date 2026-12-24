@@ -36,7 +36,7 @@ Click the middle of a three-block-wide space on sturdy flooring to place a rack 
 
 Look up and use a **High-Bay LED Light** on the underside of a ceiling block, upper slab, steel beam, or Warehouse roof or ceiling panel. The chain adjusts to meet the surface. The fixture emits light level 15.
 
-Right-click equipment to mount it. Use **W/S** to drive and **A/D** to steer. **R/F** raise and lower the forks or basket. **G** transfers a pallet. Drive forklifts with the forks stowed. Scissor lifts can drive with the basket raised and travel at half speed above halfway. Compact and tall scissor lifts rise three and six blocks respectively. Look at or drive powered equipment to see its charge gauge, or use a wrench while sneaking to pack a stowed, unoccupied, unloaded vehicle.
+Right-click equipment to mount it. Use **W/S** to drive and **A/D** to steer. **R/F** raise and lower the forks or basket. **G** transfers a pallet. Forklifts can drive with raised forks when the forks, mast, and load have clearance. Scissor lifts can drive with the basket raised and travel at half speed above halfway. Compact and tall scissor lifts rise three and six blocks respectively. Look at or drive powered equipment to see its charge gauge, or use a wrench while sneaking to pack a stowed, unoccupied, unloaded vehicle.
 
 ## Power and freight elevator
 
